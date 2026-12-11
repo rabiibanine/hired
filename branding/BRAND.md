@@ -228,6 +228,13 @@ frontend/src/index.css            Tailwind v4 config: CSS variables (sections 3 
 frontend/src/main.jsx             @fontsource-variable font imports
 ```
 
+The files in `frontend/public/` are made from the master files with `rsvg-convert`; regenerate them after a logo change:
+
+- `favicon.svg`: a copy of `hired-icon_box.svg`.
+- `favicon.ico`: `hired-icon_box.svg` at 16, 32 and 48 px, as PNG images in one ICO file.
+- `apple-touch-icon.png`: `hired-icon_box.svg` at 180 px with square corners (iOS rounds them itself and turns transparent corners black).
+- `og-image.png`: 1200×630 link preview: `background` `#F8FAFC`, the full wordmark 560 px wide, and "Track every job application in one place." in Inter 500, 40 px, `text-secondary`.
+
 ---
 
 ## 9. Quick rules for agents

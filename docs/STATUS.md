@@ -19,6 +19,7 @@ How to use this file (agents and humans):
 - [x] MVP folder structure committed.
 - [x] Frontend scaffold: Vite + React, Tailwind v4, shadcn init (Base UI, `base-vega`), lucide-react, react-router-dom, font packages.
 - [x] Backend `pom.xml`: WAR, Jakarta EE 11 API. `mvn clean package` builds `hired.war`.
+- [x] Known issues fixed: lint rules relaxed for generated `src/components/ui/` files (`npm run lint` passes); `favicon.ico`, `apple-touch-icon.png`, `og-image.png` added and linked in `index.html`; empty root `package-lock.json` removed.
 - [x] README: what Hired is, setup with Docker Compose, everyday commands, structure, API overview, troubleshooting.
 - [x] WildFly 42 (JDK 25) in Docker: `backend/Dockerfile`, `backend/docker/configure-wildfly.cli`, service `wildfly` in `compose.yaml`. A local WildFly install is no longer needed.
 - [x] Brand guidelines: `branding/BRAND.md`.
@@ -34,9 +35,7 @@ How to use this file (agents and humans):
 
 ## Known issues
 
-- `npm run lint` fails only on shadcn-generated files in `src/components/ui/`: `button.jsx` and `badge.jsx` (`react-refresh/only-export-components`) and unused `React` imports in `alert`, `alert-dialog`, `card`, `input`, `label`, `native-select`, `textarea`. Build is fine. Fix: relax those rules for `src/components/ui/` in the ESLint config (needs team OK).
-- Only `favicon.svg` exists; `favicon.ico`, `apple-touch-icon.png` and `og-image.png` from BRAND.md section 8 are not made yet.
-- Repo root has an empty `package-lock.json` (from the shadcn setup commit); AGENTS.md says nothing toolchain-related belongs in the root. Delete it if the team agrees.
+- (none)
 
 ## Notes
 
