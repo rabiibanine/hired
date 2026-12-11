@@ -95,8 +95,11 @@ If a task seems to need something outside the allowed list, stop and ask instead
 
 ## Git
 
-- Do not commit or push unless asked.
+- `main` is protected: it only changes through reviewed pull requests. Never commit or push to `main` directly, never force-push, and never merge a pull request yourself.
+- Work on a branch per task, created from an up-to-date `main`: `feat/<short-name>`, `fix/<short-name>`, `docs/<short-name>` or `chore/<short-name>` (example: `feat/login-page`). If you are on `main` when a task starts, create the branch before changing any file.
+- Do not commit, push or open a pull request unless asked.
 - When asked to commit: small, focused commits with messages like `feat: add login page` (types: feat, fix, docs, style, refactor, chore).
+- When asked to open a pull request: push the branch and open the PR against `main` with a short description of what changed and how it was verified. The team reviews and merges.
 - Never commit `node_modules/`, `dist/`, `target/` or `.env`.
 
 ## When unsure
