@@ -23,13 +23,13 @@ Last updated: 2026-12-11
 
 | Variant                 | Use                                            | Source file                             | Component usage                    |
 | ----------------------- | ---------------------------------------------- | --------------------------------------- | ---------------------------------- |
-| Full wordmark           | Navbar, auth pages, landing, README            | `branding/hired-logo-full_white.svg`    | `<Logo />`                         |
-| Full wordmark, reversed | On charcoal (`#1E293B`) backgrounds            | `branding/hired-logo-full_dark.svg`     | `<Logo reversed />`                |
+| Full wordmark           | Navbar, auth pages, landing, README            | `branding/hired-logo-full.svg`          | `<Logo />`                         |
+| Full wordmark, reversed | On charcoal (`#1E293B`) backgrounds            | `branding/hired-logo-full_reversed.svg` | `<Logo reversed />`                |
 | Icon `h!`               | Compact spaces on light backgrounds            | `branding/hired-icon_nobox.svg`         | `<Logo variant="icon" />`          |
 | Icon `h!`, reversed     | Compact spaces on charcoal (collapsed sidebar) | `branding/hired-icon_noboxreversed.svg` | `<Logo variant="icon" reversed />` |
 | Icon `h!`, boxed        | App icon, favicon, avatar-like spots           | `branding/hired-icon_box.svg`           | `<Logo variant="icon" boxed />`    |
 
-File names name the background each file is for: `_white` is for light backgrounds (charcoal letters), `_dark` is for dark backgrounds (light letters). The full wordmark files are cropped tight to the artwork. The icon files are 512×512 squares with built-in padding around the `h!`.
+Files with `_reversed` have light letters for charcoal backgrounds; the others have charcoal letters. The full wordmark files are cropped tight to the artwork. The icon files are 512×512 squares with built-in padding around the `h!`; `Logo.jsx` crops the plain icon to the artwork so it lines up with text. `Logo.jsx` holds a copy of the path data, so after changing a master file, regenerate the paths in `Logo.jsx` too.
 
 ### Rules
 
