@@ -3,6 +3,7 @@ import ProtectedRoute from "@/components/ProtectedRoute";
 import { AuthProvider } from "@/context/AuthContext";
 import AuthLayout from "@/layouts/AuthLayout";
 import MainLayout from "@/layouts/MainLayout";
+import ApplicationForm from "@/pages/ApplicationForm";
 import Dashboard from "@/pages/Dashboard";
 import Login from "@/pages/Login";
 import Register from "@/pages/Register";
@@ -19,6 +20,9 @@ export default function App() {
           <Route element={<ProtectedRoute />}>
             <Route element={<MainLayout />}>
               <Route path="/" element={<Dashboard />} />
+              {/* Different keys, so going from edit to new starts with a fresh, empty form. */}
+              <Route path="/applications/new" element={<ApplicationForm key="new" />} />
+              <Route path="/applications/:id/edit" element={<ApplicationForm key="edit" />} />
             </Route>
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />

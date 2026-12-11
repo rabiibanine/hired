@@ -12,9 +12,8 @@ How to use this file (agents and humans):
 
 ## Next, in order
 
-1. Frontend: Dashboard (list, status filter, counts, `StatusBadge`; replaces the placeholder page) and `ApplicationForm` (create and edit).
-2. Logo component (`<Logo />`, favicon). SVG files are in `branding/` (names in BRAND.md section 2); Navbar and AuthLayout show "Hired" as text until this step.
-3. README: setup and run instructions.
+1. Logo component (`<Logo />`, favicon). SVG files are in `branding/` (names in BRAND.md section 2); Navbar and AuthLayout show "Hired" as text until this step.
+2. README: setup and run instructions.
 
 ## Done
 
@@ -30,11 +29,12 @@ How to use this file (agents and humans):
 - [x] Vite dev proxy: `/api` -> WildFly `/hired`, with `cookiePathRewrite`.
 - [x] Backend auth: register, login, logout, me; `AuthenticationFilter`; session config in `web.xml`. `PasswordUtilTest` checks the sample hash.
 - [x] Backend applications CRUD: `JobStatus`, `JobApplication`, `JobApplicationDAO`, `JobApplicationService`, `JobApplicationServlet` (`/api/applications`, all queries scoped to the session user).
+- [x] Frontend applications: Dashboard (list, status filter in `?status=`, counts, empty states, delete with confirmation), `ApplicationCard`, `StatusBadge`, `ApplicationForm` (create and edit), `applicationService.js`.
 - [x] Frontend auth: `api.js`, `authService.js`, `AuthContext`, `useAuth`, `ProtectedRoute`, `Navbar`, layouts, Login, Register, routes. Vite template files removed.
 
 ## Known issues
 
-- `npm run lint` fails only on shadcn-generated files in `src/components/ui/`: `button.jsx` (`react-refresh/only-export-components`) and unused `React` imports in `alert`, `card`, `input`, `label`. Build is fine. Fix: relax those rules for `src/components/ui/` in the ESLint config (needs team OK).
+- `npm run lint` fails only on shadcn-generated files in `src/components/ui/`: `button.jsx` and `badge.jsx` (`react-refresh/only-export-components`) and unused `React` imports in `alert`, `alert-dialog`, `card`, `input`, `label`, `native-select`, `textarea`. Build is fine. Fix: relax those rules for `src/components/ui/` in the ESLint config (needs team OK).
 
 ## Notes
 
@@ -42,3 +42,4 @@ How to use this file (agents and humans):
 - 2026-12-11: backend auth tested with curl on WildFly, directly and through the Vite proxy (cookie path rewrite works).
 - 2026-12-11: frontend auth clicked through in the browser by the team: login, wrong password, reload, logout, register, redirects all work.
 - 2026-12-11: applications API tested with curl: CRUD, status filter, validation errors, 404/405, and a second user cannot read, change or delete the demo user's rows. JSON now includes null fields.
+- 2026-12-11: Dashboard and application form clicked through in the browser by the team: list, filters, counts, create, edit, delete, not-found page, narrow layout.
