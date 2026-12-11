@@ -25,3 +25,5 @@ Settled choices and why. Agents: do not propose reversing one of these unless as
 | 2026-12-11 | Password hash Base64 is standard (`java.util.Base64.getEncoder()`, with padding)          | The precomputed demo user hash in `sample_data.sql` uses it                |
 | 2026-12-11 | JSON responses include null fields (`JsonbConfig.withNullValues(true)`)                    | The frontend always gets every field listed in `docs/API.md`               |
 | 2026-12-11 | WildFly runs in Docker Compose next to MySQL; the image builds the WAR and configures the datasource by CLI script | One command to run the backend; no hand-configured local server; credentials only in `.env` |
+| 2026-12-11 | One `interview_at` (DATETIME, no time zone) and one `follow_up_date` per application, not an interviews table | Covers the next interview and follow-up; much smaller than modelling every round |
+| 2026-12-11 | Interview calendar export is a hand-built `.ics` download, not a Google/Outlook integration | Works with every calendar app, no OAuth or stored tokens, about 30 lines of Java |

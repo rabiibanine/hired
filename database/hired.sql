@@ -24,6 +24,9 @@ CREATE TABLE job_applications (
     job_url      VARCHAR(500) NULL,
     status       ENUM ('APPLIED', 'INTERVIEW', 'OFFER', 'REJECTED') NOT NULL DEFAULT 'APPLIED',
     applied_date DATE         NULL,
+    -- Date and time of the next interview, as the user's own local time (no time zone).
+    interview_at   DATETIME   NULL,
+    follow_up_date DATE       NULL,
     notes        TEXT         NULL,
     created_at   TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at   TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,

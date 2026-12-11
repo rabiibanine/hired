@@ -15,6 +15,8 @@ public class JobApplication {
     private String jobUrl;
     private JobStatus status;
     private LocalDate appliedDate;
+    private LocalDateTime interviewAt;
+    private LocalDate followUpDate;
     private String notes;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
@@ -68,6 +70,22 @@ public class JobApplication {
 
     public void setAppliedDate(LocalDate appliedDate) {
         this.appliedDate = appliedDate;
+    }
+
+    public LocalDateTime getInterviewAt() {
+        return interviewAt;
+    }
+
+    public void setInterviewAt(LocalDateTime interviewAt) {
+        this.interviewAt = interviewAt;
+    }
+
+    public LocalDate getFollowUpDate() {
+        return followUpDate;
+    }
+
+    public void setFollowUpDate(LocalDate followUpDate) {
+        this.followUpDate = followUpDate;
     }
 
     public String getNotes() {

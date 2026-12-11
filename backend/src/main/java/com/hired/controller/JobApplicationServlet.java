@@ -3,6 +3,7 @@ package com.hired.controller;
 import com.hired.model.JobApplication;
 import com.hired.service.JobApplicationService;
 import com.hired.service.ValidationException;
+import com.hired.util.CalendarUtil;
 import com.hired.util.JsonUtil;
 import jakarta.inject.Inject;
 import jakarta.json.bind.JsonbException;
@@ -12,13 +13,16 @@ import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
 /**
- * GET and POST /api/applications, GET, PUT and DELETE /api/applications/{id}.
+ * GET and POST /api/applications, GET, PUT and DELETE /api/applications/{id},
+ * GET /api/applications/{id}/interview.ics (calendar file for the interview).
  * AuthenticationFilter guarantees a session with a userId, and the user id always comes from that session.
  */
 @WebServlet("/api/applications/*")
@@ -31,6 +35,9 @@ public class JobApplicationServlet extends HttpServlet {
 
     // Marks the collection path (/api/applications or /api/applications/).
     private static final long COLLECTION = 0;
+
+    // Added after an id to download that application's interview as a calendar file.
+    private static final String CALENDAR_SUFFIX = "/interview.ics";
 
     @Inject
     private JobApplicationService service;
@@ -70,10 +77,16 @@ public class JobApplicationServlet extends HttpServlet {
     // One place for routing and error handling, so every method answers errors the same way.
     private void handle(HttpServletRequest request, HttpServletResponse response, String method)
             throws IOException {
-        long id = parsePath(request.getPathInfo());
+        String path = request.getPathInfo();
+        boolean calendar = path != null && path.endsWith(CALENDAR_SUFFIX);
+        long id = parsePath(calendar ? path.substring(0, path.length() - CALENDAR_SUFFIX.length()) : path);
         try {
-            if (id == INVALID_PATH) {
+            if (id == INVALID_PATH || (calendar && id == COLLECTION)) {
                 JsonUtil.writeError(response, 404, "Not found");
+            } else if (calendar && "GET".equals(method)) {
+                interviewCalendar(request, response, id);
+            } else if (calendar) {
+                JsonUtil.writeError(response, 405, "Method not allowed");
             } else if (id == COLLECTION && "GET".equals(method)) {
                 list(request, response);
             } else if (id == COLLECTION && "POST".equals(method)) {
@@ -115,7 +128,8 @@ public class JobApplicationServlet extends HttpServlet {
         Map<String, Object> body = readBody(request);
         JobApplication app = service.create(userId(request),
             getString(body, "company"), getString(body, "position"), getString(body, "jobUrl"),
-            getString(body, "status"), getString(body, "appliedDate"), getString(body, "notes"));
+            getString(body, "status"), getString(body, "appliedDate"), getString(body, "interviewAt"),
+            getString(body, "followUpDate"), getString(body, "notes"));
         JsonUtil.write(response, 201, app);
     }
 
@@ -123,7 +137,8 @@ public class JobApplicationServlet extends HttpServlet {
         Map<String, Object> body = readBody(request);
         JobApplication app = service.update(userId(request), id,
             getString(body, "company"), getString(body, "position"), getString(body, "jobUrl"),
-            getString(body, "status"), getString(body, "appliedDate"), getString(body, "notes"));
+            getString(body, "status"), getString(body, "appliedDate"), getString(body, "interviewAt"),
+            getString(body, "followUpDate"), getString(body, "notes"));
         if (app == null) {
             writeNotFound(response);
             return;
@@ -137,6 +152,25 @@ public class JobApplicationServlet extends HttpServlet {
             return;
         }
         response.setStatus(204);
+    }
+
+    private void interviewCalendar(HttpServletRequest request, HttpServletResponse response, long id)
+            throws Exception {
+        JobApplication app = service.findById(userId(request), id);
+        if (app == null) {
+            writeNotFound(response);
+            return;
+        }
+        if (app.getInterviewAt() == null) {
+            JsonUtil.writeError(response, 404, "This application has no interview date");
+            return;
+        }
+        String ics = CalendarUtil.interviewEvent(app, LocalDateTime.now(ZoneOffset.UTC));
+        response.setStatus(200);
+        response.setContentType("text/calendar;charset=UTF-8");
+        // "attachment" makes the browser download the file; the calendar app then opens it.
+        response.setHeader("Content-Disposition", "attachment; filename=\"interview-" + id + ".ics\"");
+        response.getWriter().write(ics);
     }
 
     // Returns COLLECTION, a positive id, or INVALID_PATH.

@@ -12,10 +12,13 @@ How to use this file (agents and humans):
 
 ## Next, in order
 
-- (none) All MVP steps are done.
+1. Arc 1 frontend: form fields for interview and follow-up, dates and "Add to calendar" on the card, "Needs attention" on the dashboard, search.
+2. Arc 2: floating bottom navigation, Upcoming and Insights pages.
+3. Arc 3: AI import (paste a posting or screenshot to prefill the form; paste an email to suggest a status).
 
 ## Done
 
+- [x] Arc 1 backend: `interview_at` and `follow_up_date` (schema, API, validation), relative dates in the sample data, `GET /api/applications/{id}/interview.ics` (`CalendarUtil` + JUnit test).
 - [x] MVP folder structure committed.
 - [x] Frontend scaffold: Vite + React, Tailwind v4, shadcn init (Base UI, `base-vega`), lucide-react, react-router-dom, font packages.
 - [x] Backend `pom.xml`: WAR, Jakarta EE 11 API. `mvn clean package` builds `hired.war`.
@@ -48,3 +51,4 @@ How to use this file (agents and humans):
 - 2026-12-11: WildFly in Docker tested: HiredDS binds, hired.war deploys, login/list/create/delete/logout work directly and through the Vite proxy.
 - 2026-12-11: team checked the app in the browser against WildFly in Docker; everything works.
 - 2026-12-11: README steps tested on a fresh clone with `.env.example`: compose build and start, npm install, dev server, demo login.
+- 2026-12-11: arc 1 backend tested with curl (new fields, validation, .ics format and errors, other user gets 404). Schema changed: run `docker compose down -v` once to recreate the database.
