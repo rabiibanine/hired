@@ -5,13 +5,17 @@ Applies to everything in `backend/`. The root `AGENTS.md` also applies.
 ## Commands (run inside backend/)
 
 ```bash
-mvn clean package                  # builds target/hired.war
-mvn clean package wildfly:deploy   # builds and deploys (WildFly must be running)
-mvn wildfly:undeploy               # removes the deployment
+mvn clean package                  # builds target/hired.war and runs the tests (needs a local JDK and Maven)
 ```
 
-- Start WildFly: `$WILDFLY_HOME/bin/standalone.sh`
-- Server log: `$WILDFLY_HOME/standalone/log/server.log`
+WildFly runs in Docker. From the repo root:
+
+```bash
+docker compose up -d --build wildfly   # builds the WAR inside the image, deploys it, (re)starts WildFly
+docker compose logs -f wildfly         # server log
+```
+
+- `Dockerfile`: stage 1 builds `hired.war` and fetches the MySQL driver with Maven; stage 2 is WildFly 42 (JDK 25), configured by `docker/configure-wildfly.cli` (driver module `com.mysql`, datasource `HiredDS` with `${env.*}` credentials from `.env`), with the WAR in `standalone/deployments/`.
 - Context root: `/hired`. All API servlets are mapped under `/api/*`, so the full base is `http://localhost:8080/hired/api`.
 
 ## Versions and namespace
@@ -141,4 +145,4 @@ Validation failures throw a dedicated exception that the servlet turns into a 40
 - Use `DriverManager` or build SQL from strings.
 - Put SQL outside DAOs or business rules inside servlets.
 - Add a Maven dependency without asking.
-- Touch anything under `$WILDFLY_HOME`.
+- Put credentials in the `Dockerfile`, the CLI script or `compose.yaml`; they come from `.env` only.

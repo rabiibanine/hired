@@ -35,7 +35,7 @@ documentation/    course deliverables (specs, diagrams, screenshots). Do not edi
 | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Frontend | React 19, Vite 8, React Router 7 (`react-router-dom`), Tailwind CSS 4, shadcn/ui (Base UI variant), lucide-react. JavaScript (`.jsx`/`.js`), no TypeScript |
 | Backend  | Java (compiled for release 21, runs on JDK 25), Jakarta EE 11 Web API, plain Servlets + Filters, JDBC DAOs, JSON-B                                         |
-| Server   | WildFly 42 (Jakarta EE 11), installed at `$WILDFLY_HOME`                                                                                                   |
+| Server   | WildFly 42 (Jakarta EE 11) on JDK 25, in Docker (`compose.yaml` service `wildfly`, image built by `backend/Dockerfile`)                                    |
 | Database | MySQL 9.7 (Docker, `compose.yaml`), database `hired`, accessed only through the WildFly DataSource `java:jboss/datasources/HiredDS`                        |
 
 ## Running
@@ -44,18 +44,20 @@ Run each toolchain's commands inside its own folder. Never create `package.json`
 
 ```bash
 # Database (MySQL 9.7 in Docker, from the repo root; credentials in .env, see .env.example)
-docker compose up -d                               # localhost:3306, database "hired"
+docker compose up -d mysql                         # only the database: localhost:3306, database "hired"
 docker compose exec mysql mysql -u hired -p hired  # SQL shell
 docker compose down -v                             # wipe data; SQL scripts re-run on next start
 
-# Backend (WildFly must be running in another terminal: $WILDFLY_HOME/bin/standalone.sh)
-cd backend && mvn clean package wildfly:deploy     # API at http://localhost:8080/hired/api
+# Backend: WildFly in Docker, built from backend/ (Maven runs inside the image build)
+docker compose up -d --build                       # MySQL + WildFly; API at http://localhost:8080/hired/api
+docker compose up -d --build wildfly               # after a backend code change: rebuild and redeploy
+docker compose logs -f wildfly                     # server log
 
 # Frontend
 cd frontend && npm run dev                         # http://localhost:5173, /api is proxied to WildFly
 ```
 
-Do not modify anything under `$WILDFLY_HOME` (server config, drivers, datasources). That is done by the team, by hand.
+The WildFly server setup (MySQL driver, `HiredDS` datasource) lives in `backend/docker/configure-wildfly.cli` and `backend/Dockerfile`. Change them only when a task asks for it.
 
 ## Allowed technologies
 
@@ -80,7 +82,7 @@ If a task seems to need something outside the allowed list, stop and ask instead
 
 ## Security baseline (always applies)
 
-- Never commit secrets: passwords, database credentials, `.env` files. Credentials live in the WildFly configuration, not in the repo.
+- Never commit secrets: passwords, database credentials, `.env` files. Credentials live only in `.env`; the WildFly datasource reads them from the container environment at startup.
 - SQL only through `PreparedStatement` with parameters. Never build SQL by concatenating input.
 - Every query on user data is restricted to the logged-in user's id, taken from the session.
 - Never return, print or log passwords or password hashes.
