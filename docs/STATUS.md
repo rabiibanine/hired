@@ -12,16 +12,15 @@ How to use this file (agents and humans):
 
 ## Next, in order
 
-1. Vite: replace `vite.config.js` with the version in `frontend/AGENTS.md` (proxy + `import.meta.dirname`).
-2. Database: write `database/hired.sql` from the data model in `docs/API.md`, plus `database/sample_data.sql`.
-3. (human) WildFly: install the MySQL driver and create the `HiredDS` datasource.
-4. Brand tokens: CSS variables and `@theme` tokens in `src/index.css` per `branding/BRAND.md`; import fonts in `src/main.jsx`.
-5. Backend auth: `User`, `UserDAO`, `AuthService`, `PasswordUtil`, `JsonUtil`, `AuthServlet`, `AuthenticationFilter`, `web.xml` session config.
-6. Frontend auth: `api.js`, `authService.js`, `AuthContext`, `useAuth`, `ProtectedRoute`, layouts, Login, Register, routes.
-7. Backend applications CRUD: `JobApplication`, `JobStatus`, `JobApplicationDAO`, `JobApplicationService`, `JobApplicationServlet`.
-8. Frontend: Dashboard (list, status filter, counts, `StatusBadge`) and `ApplicationForm` (create and edit).
-9. Logo component. Blocked: needs the outlined SVG files in `branding/`.
-10. README: setup and run instructions.
+1. Database: write `database/hired.sql` from the data model in `docs/API.md`, plus `database/sample_data.sql`.
+2. (human) WildFly: install the MySQL driver and create the `HiredDS` datasource.
+3. Brand tokens: CSS variables and `@theme` tokens in `src/index.css` per `branding/BRAND.md`; import fonts in `src/main.jsx`.
+4. Backend auth: `User`, `UserDAO`, `AuthService`, `PasswordUtil`, `JsonUtil`, `AuthServlet`, `AuthenticationFilter`, `web.xml` session config.
+5. Frontend auth: `api.js`, `authService.js`, `AuthContext`, `useAuth`, `ProtectedRoute`, layouts, Login, Register, routes.
+6. Backend applications CRUD: `JobApplication`, `JobStatus`, `JobApplicationDAO`, `JobApplicationService`, `JobApplicationServlet`.
+7. Frontend: Dashboard (list, status filter, counts, `StatusBadge`) and `ApplicationForm` (create and edit).
+8. Logo component. Blocked: needs the outlined SVG files in `branding/`.
+9. README: setup and run instructions.
 
 ## Done
 
@@ -31,6 +30,7 @@ How to use this file (agents and humans):
 - [x] (human) WildFly 42 installed, JDK 25.
 - [x] Brand guidelines: `branding/BRAND.md`.
 - [x] Agent rules and docs: `AGENTS.md` files, `docs/`.
+- [x] Vite dev proxy: `/api` -> WildFly `/hired`, with `cookiePathRewrite`.
 
 ## Known issues
 
@@ -38,4 +38,4 @@ How to use this file (agents and humans):
 
 ## Notes
 
-- 2026-12-11: setup complete, implementation starts at step 1.
+- 2026-12-11: setup complete. Vite proxy done; `npm run build` passes. Proxy not yet tested against a running backend.
