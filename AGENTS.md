@@ -59,7 +59,7 @@ Do not modify anything under `$WILDFLY_HOME` (server config, drivers, datasource
 
 ## Not allowed without asking first
 
-- JPA/Hibernate or any ORM, Spring (any part), JAX-RS, EJB, CDI beans for application logic, Lombok, JWT libraries.
+- JPA/Hibernate or any ORM, Spring (any part), JAX-RS, EJB, Lombok, JWT libraries.
 - Any new Maven dependency or npm package.
 - TypeScript, other CSS frameworks, other component libraries, other icon sets.
 
