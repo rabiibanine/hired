@@ -12,15 +12,14 @@ How to use this file (agents and humans):
 
 ## Next, in order
 
-1. Database: write `database/hired.sql` from the data model in `docs/API.md`, plus `database/sample_data.sql`.
-2. (human) WildFly: install the MySQL driver and create the `HiredDS` datasource.
-3. Brand tokens: CSS variables and `@theme` tokens in `src/index.css` per `branding/BRAND.md`; import fonts in `src/main.jsx`.
-4. Backend auth: `User`, `UserDAO`, `AuthService`, `PasswordUtil`, `JsonUtil`, `AuthServlet`, `AuthenticationFilter`, `web.xml` session config.
-5. Frontend auth: `api.js`, `authService.js`, `AuthContext`, `useAuth`, `ProtectedRoute`, layouts, Login, Register, routes.
-6. Backend applications CRUD: `JobApplication`, `JobStatus`, `JobApplicationDAO`, `JobApplicationService`, `JobApplicationServlet`.
-7. Frontend: Dashboard (list, status filter, counts, `StatusBadge`) and `ApplicationForm` (create and edit).
-8. Logo component. Blocked: needs the outlined SVG files in `branding/`.
-9. README: setup and run instructions.
+1. (human) WildFly: install the MySQL driver and create the `HiredDS` datasource.
+2. Brand tokens: CSS variables and `@theme` tokens in `src/index.css` per `branding/BRAND.md`; import fonts in `src/main.jsx`.
+3. Backend auth: `User`, `UserDAO`, `AuthService`, `PasswordUtil`, `JsonUtil`, `AuthServlet`, `AuthenticationFilter`, `web.xml` session config.
+4. Frontend auth: `api.js`, `authService.js`, `AuthContext`, `useAuth`, `ProtectedRoute`, layouts, Login, Register, routes.
+5. Backend applications CRUD: `JobApplication`, `JobStatus`, `JobApplicationDAO`, `JobApplicationService`, `JobApplicationServlet`.
+6. Frontend: Dashboard (list, status filter, counts, `StatusBadge`) and `ApplicationForm` (create and edit).
+7. Logo component. Blocked: needs the outlined SVG files in `branding/`.
+8. README: setup and run instructions.
 
 ## Done
 
@@ -30,6 +29,7 @@ How to use this file (agents and humans):
 - [x] (human) WildFly 42 installed, JDK 25.
 - [x] Brand guidelines: `branding/BRAND.md`.
 - [x] Agent rules and docs: `AGENTS.md` files, `docs/`.
+- [x] Database: `hired.sql` schema and `sample_data.sql` (demo user + 5 applications), checked on MySQL 8.4.
 - [x] Vite dev proxy: `/api` -> WildFly `/hired`, with `cookiePathRewrite`.
 
 ## Known issues
@@ -38,4 +38,5 @@ How to use this file (agents and humans):
 
 ## Notes
 
-- 2026-12-11: setup complete. Vite proxy done; `npm run build` passes. Proxy not yet tested against a running backend.
+- 2026-12-11: Vite proxy done; not yet tested against a running backend.
+- 2026-12-11: sample data login is `demo@hired.test` / `demo1234`. Its hash uses standard Base64 (`java.util.Base64.getEncoder()`); `PasswordUtil` must match.
