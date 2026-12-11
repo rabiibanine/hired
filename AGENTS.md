@@ -36,13 +36,18 @@ documentation/    course deliverables (specs, diagrams, screenshots). Do not edi
 | Frontend | React 19, Vite 8, React Router 7 (`react-router-dom`), Tailwind CSS 4, shadcn/ui (Base UI variant), lucide-react. JavaScript (`.jsx`/`.js`), no TypeScript |
 | Backend  | Java (compiled for release 21, runs on JDK 25), Jakarta EE 11 Web API, plain Servlets + Filters, JDBC DAOs, JSON-B                                         |
 | Server   | WildFly 42 (Jakarta EE 11), installed at `$WILDFLY_HOME`                                                                                                   |
-| Database | MySQL, database `hired`, accessed only through the WildFly DataSource `java:jboss/datasources/HiredDS`                                                     |
+| Database | MySQL 9.7 (Docker, `compose.yaml`), database `hired`, accessed only through the WildFly DataSource `java:jboss/datasources/HiredDS`                        |
 
 ## Running
 
 Run each toolchain's commands inside its own folder. Never create `package.json`, `pom.xml`, `node_modules` or build output at the repo root.
 
 ```bash
+# Database (MySQL 9.7 in Docker, from the repo root; credentials in .env, see .env.example)
+docker compose up -d                               # localhost:3306, database "hired"
+docker compose exec mysql mysql -u hired -p hired  # SQL shell
+docker compose down -v                             # wipe data; SQL scripts re-run on next start
+
 # Backend (WildFly must be running in another terminal: $WILDFLY_HOME/bin/standalone.sh)
 cd backend && mvn clean package wildfly:deploy     # API at http://localhost:8080/hired/api
 
