@@ -1,0 +1,37 @@
+# Local development database for Hired.
+#   Start:            docker compose up -d
+#   Logs:             docker compose logs -f mysql
+#   MySQL shell:      docker compose exec mysql mysql -u hired -p hired
+#   Stop:             docker compose down
+#   Reset (wipes all data, re-runs the SQL scripts on next start):
+#                     docker compose down -v
+#
+# Credentials come from .env (copy .env.example to .env). Never commit .env.
+
+services:
+  mysql:
+    image: mysql:9.7
+    container_name: hired-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      TZ: UTC
+    ports:
+      # Only reachable from this machine. WildFly connects to localhost:3306.
+      - "127.0.0.1:3306:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+      # Run in alphabetical order, ONLY when the data volume is empty (first start or after `down -v`).
+      - ./database/hired.sql:/docker-entrypoint-initdb.d/01-hired.sql:ro
+      - ./database/sample_data.sql:/docker-entrypoint-initdb.d/02-sample_data.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${MYSQL_ROOT_PASSWORD}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  mysql-data:
