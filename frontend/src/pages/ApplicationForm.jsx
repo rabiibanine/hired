@@ -1,0 +1,241 @@
+import { ArrowLeft, CircleAlert, LoaderCircle } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { Textarea } from "@/components/ui/textarea";
+import { STATUSES } from "@/lib/statuses";
+import { createApplication, getApplication, updateApplication } from "@/services/applicationService";
+
+// Today in the user's time zone as YYYY-MM-DD (the en-CA locale happens to use that format).
+function today() {
+  return new Date().toLocaleDateString("en-CA");
+}
+
+const EMPTY_FORM = { company: "", position: "", jobUrl: "", status: "APPLIED", appliedDate: "", notes: "" };
+
+/** Create (/applications/new) and edit (/applications/:id/edit) share this page. */
+export default function ApplicationForm() {
+  const { id } = useParams();
+  const isEdit = id !== undefined;
+  const navigate = useNavigate();
+
+  const [form, setForm] = useState(isEdit ? EMPTY_FORM : { ...EMPTY_FORM, appliedDate: today() });
+  const [loading, setLoading] = useState(isEdit);
+  const [loadError, setLoadError] = useState("");
+  const [error, setError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (!isEdit) {
+      return;
+    }
+    let ignore = false;
+    getApplication(id)
+      .then((app) => {
+        if (!ignore) {
+          // The API sends null for empty optional fields; inputs need "" instead.
+          setForm({
+            company: app.company,
+            position: app.position,
+            jobUrl: app.jobUrl ?? "",
+            status: app.status,
+            appliedDate: app.appliedDate ?? "",
+            notes: app.notes ?? "",
+          });
+        }
+      })
+      .catch((err) => {
+        if (!ignore) {
+          setLoadError(err.status === 404 ? "This application does not exist or was deleted." : err.message);
+        }
+      })
+      .finally(() => {
+        if (!ignore) {
+          setLoading(false);
+        }
+      });
+    return () => {
+      ignore = true;
+    };
+  }, [id, isEdit]);
+
+  function updateField(event) {
+    const { name, value } = event.target;
+    setForm((current) => ({ ...current, [name]: value }));
+  }
+
+  async function handleSubmit(event) {
+    event.preventDefault();
+    setError("");
+    setSubmitting(true);
+    try {
+      // Empty optional fields are sent as "" and saved as null by the backend.
+      if (isEdit) {
+        await updateApplication(id, form);
+      } else {
+        await createApplication(form);
+      }
+      navigate("/");
+    } catch (err) {
+      setError(err.message);
+      setSubmitting(false);
+    }
+  }
+
+  const title = isEdit ? "Edit application" : "Add application";
+
+  return (
+    <div className="mx-auto flex max-w-2xl flex-col gap-4">
+      <Button
+        variant="ghost"
+        render={<Link to="/" />}
+        nativeButton={false}
+        className="h-10 w-fit gap-2 rounded-lg px-3 text-text-secondary"
+      >
+        <ArrowLeft className="size-5" aria-hidden="true" />
+        Back to applications
+      </Button>
+
+      <Card className="shadow-sm">
+        <CardHeader>
+          <CardTitle className="font-display text-2xl font-bold">
+            <h1>{title}</h1>
+          </CardTitle>
+          <CardDescription>
+            {isEdit ? "Update the details of this application." : "Save a job you applied for."} Fields
+            marked * are required.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          {loading && (
+            <div className="flex justify-center py-12" role="status">
+              <LoaderCircle className="size-6 animate-spin text-text-subtle" aria-hidden="true" />
+              <span className="sr-only">Loading application</span>
+            </div>
+          )}
+
+          {!loading && loadError && (
+            <Alert variant="destructive" className="border-error-border bg-error-bg">
+              <CircleAlert aria-hidden="true" />
+              <AlertDescription>{loadError}</AlertDescription>
+            </Alert>
+          )}
+
+          {!loading && !loadError && (
+            <form onSubmit={handleSubmit} className="flex flex-col gap-5">
+              {error && (
+                <Alert variant="destructive" className="border-error-border bg-error-bg">
+                  <CircleAlert aria-hidden="true" />
+                  <AlertDescription>{error}</AlertDescription>
+                </Alert>
+              )}
+
+              <div className="grid gap-5 sm:grid-cols-2">
+                <div className="flex flex-col gap-2">
+                  <Label htmlFor="company">Company *</Label>
+                  <Input
+                    id="company"
+                    name="company"
+                    required
+                    maxLength={150}
+                    value={form.company}
+                    onChange={updateField}
+                    className="h-10 rounded-lg"
+                  />
+                </div>
+                <div className="flex flex-col gap-2">
+                  <Label htmlFor="position">Position *</Label>
+                  <Input
+                    id="position"
+                    name="position"
+                    required
+                    maxLength={150}
+                    value={form.position}
+                    onChange={updateField}
+                    className="h-10 rounded-lg"
+                  />
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="jobUrl">Job posting link</Label>
+                <Input
+                  id="jobUrl"
+                  name="jobUrl"
+                  type="url"
+                  placeholder="https://"
+                  maxLength={500}
+                  value={form.jobUrl}
+                  onChange={updateField}
+                  className="h-10 rounded-lg"
+                />
+              </div>
+
+              <div className="grid gap-5 sm:grid-cols-2">
+                <div className="flex flex-col gap-2">
+                  <Label htmlFor="status">Status</Label>
+                  <NativeSelect
+                    id="status"
+                    name="status"
+                    value={form.status}
+                    onChange={updateField}
+                    className="w-full [&_select]:h-10 [&_select]:rounded-lg"
+                  >
+                    {STATUSES.map((status) => (
+                      <NativeSelectOption key={status.value} value={status.value}>
+                        {status.label}
+                      </NativeSelectOption>
+                    ))}
+                  </NativeSelect>
+                </div>
+                <div className="flex flex-col gap-2">
+                  <Label htmlFor="appliedDate">Applied on</Label>
+                  <Input
+                    id="appliedDate"
+                    name="appliedDate"
+                    type="date"
+                    value={form.appliedDate}
+                    onChange={updateField}
+                    className="h-10 rounded-lg"
+                  />
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="notes">Notes</Label>
+                <Textarea
+                  id="notes"
+                  name="notes"
+                  rows={4}
+                  maxLength={5000}
+                  value={form.notes}
+                  onChange={updateField}
+                  className="min-h-24 rounded-lg"
+                />
+              </div>
+
+              <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                <Button
+                  variant="outline"
+                  render={<Link to="/" />}
+                  nativeButton={false}
+                  className="h-10 rounded-lg px-4"
+                >
+                  Cancel
+                </Button>
+                <Button type="submit" disabled={submitting} className="h-10 rounded-lg px-4">
+                  {submitting ? "Saving..." : isEdit ? "Save changes" : "Add application"}
+                </Button>
+              </div>
+            </form>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

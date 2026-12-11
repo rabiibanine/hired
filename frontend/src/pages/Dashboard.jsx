@@ -1,13 +1,204 @@
-import { useAuth } from "@/hooks/useAuth";
+import { Briefcase, CircleAlert, LoaderCircle, Plus, SearchX } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
+import ApplicationCard from "@/components/ApplicationCard";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { findStatus, STATUSES } from "@/lib/statuses";
+import { cn } from "@/lib/utils";
+import { deleteApplication, listApplications } from "@/services/applicationService";
 
-// Placeholder until the Dashboard step (list, status filter, counts).
+const ALL = "ALL";
+
 export default function Dashboard() {
-  const { user } = useAuth();
+  const [applications, setApplications] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  const [deleteError, setDeleteError] = useState("");
+  const [reloadCount, setReloadCount] = useState(0);
+
+  // The filter lives in the URL (?status=OFFER), so it survives a reload and the back button.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const statusParam = searchParams.get("status");
+  const activeStatus = findStatus(statusParam) ? statusParam : ALL;
+
+  // One request loads everything: the counts need all applications, and filtering happens in the browser.
+  useEffect(() => {
+    let ignore = false;
+    listApplications()
+      .then((data) => {
+        if (!ignore) {
+          setApplications(data);
+          setLoadError("");
+        }
+      })
+      .catch((err) => {
+        if (!ignore) {
+          setLoadError(err.message);
+        }
+      })
+      .finally(() => {
+        if (!ignore) {
+          setLoading(false);
+        }
+      });
+    // Ignore a late answer when the page was left (or reloaded) before it arrived.
+    return () => {
+      ignore = true;
+    };
+  }, [reloadCount]);
+
+  function retry() {
+    setLoading(true);
+    setReloadCount((count) => count + 1);
+  }
+
+  function selectStatus(value) {
+    setSearchParams(value === ALL ? {} : { status: value });
+  }
+
+  async function handleDelete(id) {
+    setDeleteError("");
+    try {
+      await deleteApplication(id);
+      setApplications((current) => current.filter((app) => app.id !== id));
+    } catch (err) {
+      setDeleteError(err.message);
+    }
+  }
+
+  const counts = {};
+  for (const status of STATUSES) {
+    counts[status.value] = applications.filter((app) => app.status === status.value).length;
+  }
+  const visible = activeStatus === ALL ? applications : applications.filter((app) => app.status === activeStatus);
+  const filters = [{ value: ALL, label: "All", count: applications.length }].concat(
+    STATUSES.map((status) => ({ value: status.value, label: status.label, count: counts[status.value] })),
+  );
 
   return (
-    <div>
-      <h1 className="font-display text-3xl font-bold">Your applications</h1>
-      <p className="mt-2 text-text-secondary">Welcome, {user.fullName}. Your applications will appear here.</p>
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="font-display text-3xl font-bold">Your applications</h1>
+          <p className="mt-1 text-text-secondary">Keep track of every job you applied for.</p>
+        </div>
+        <Button
+          render={<Link to="/applications/new" />}
+          nativeButton={false}
+          className="h-10 gap-2 rounded-lg px-4"
+        >
+          <Plus className="size-5" aria-hidden="true" />
+          Add application
+        </Button>
+      </div>
+
+      {loading && (
+        <div className="flex justify-center py-16" role="status">
+          <LoaderCircle className="size-6 animate-spin text-text-subtle" aria-hidden="true" />
+          <span className="sr-only">Loading applications</span>
+        </div>
+      )}
+
+      {!loading && loadError && (
+        <Alert variant="destructive" className="border-error-border bg-error-bg">
+          <CircleAlert aria-hidden="true" />
+          <AlertDescription className="flex flex-wrap items-center gap-3">
+            {loadError}
+            <Button variant="outline" onClick={retry} className="h-10 rounded-lg">
+              Try again
+            </Button>
+          </AlertDescription>
+        </Alert>
+      )}
+
+      {!loading && !loadError && (
+        <>
+          <div role="group" aria-label="Filter by status" className="flex flex-wrap gap-2">
+            {filters.map((filter) => {
+              const active = filter.value === activeStatus;
+              return (
+                <Button
+                  key={filter.value}
+                  variant="outline"
+                  aria-pressed={active}
+                  onClick={() => selectStatus(filter.value)}
+                  className={cn(
+                    "h-10 gap-2 rounded-lg px-3",
+                    active && "border-charcoal bg-charcoal text-nav-text hover:bg-charcoal-hover hover:text-nav-text",
+                  )}
+                >
+                  {filter.label}
+                  <span className={cn("font-accent font-semibold", active ? "text-nav-text-muted" : "text-text-subtle")}>
+                    {filter.count}
+                  </span>
+                </Button>
+              );
+            })}
+          </div>
+
+          {deleteError && (
+            <Alert variant="destructive" className="border-error-border bg-error-bg">
+              <CircleAlert aria-hidden="true" />
+              <AlertDescription>{deleteError}</AlertDescription>
+            </Alert>
+          )}
+
+          {applications.length === 0 && (
+            <EmptyState
+              icon={Briefcase}
+              title="No applications yet"
+              text="Add the first job you applied for and it will show up here."
+            >
+              <Button
+                variant="outline"
+                render={<Link to="/applications/new" />}
+                nativeButton={false}
+                className="h-10 gap-2 rounded-lg px-4"
+              >
+                <Plus className="size-5" aria-hidden="true" />
+                Add application
+              </Button>
+            </EmptyState>
+          )}
+
+          {applications.length > 0 && visible.length === 0 && (
+            <EmptyState
+              icon={SearchX}
+              title={`No applications with status ${findStatus(activeStatus).label}`}
+              text="Choose another status, or show all your applications."
+            >
+              <Button variant="outline" onClick={() => selectStatus(ALL)} className="h-10 rounded-lg px-4">
+                Show all
+              </Button>
+            </EmptyState>
+          )}
+
+          {visible.length > 0 && (
+            <ul className="flex flex-col gap-3">
+              {visible.map((application) => (
+                <li key={application.id}>
+                  <ApplicationCard application={application} onDelete={handleDelete} />
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
+      )}
     </div>
+  );
+}
+
+function EmptyState({ icon: Icon, title, text, children }) {
+  return (
+    <Card className="py-12">
+      <CardContent className="flex flex-col items-center gap-3 text-center">
+        <Icon className="size-6 text-text-subtle" aria-hidden="true" />
+        <h2 className="font-display text-lg font-semibold">{title}</h2>
+        <p className="max-w-sm text-sm text-text-secondary">{text}</p>
+        <div className="mt-2">{children}</div>
+      </CardContent>
+    </Card>
   );
 }
