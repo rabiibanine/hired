@@ -8,15 +8,20 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
+import { todayIso } from "@/lib/dates";
 import { STATUSES } from "@/lib/statuses";
 import { createApplication, getApplication, updateApplication } from "@/services/applicationService";
 
-// Today in the user's time zone as YYYY-MM-DD (the en-CA locale happens to use that format).
-function today() {
-  return new Date().toLocaleDateString("en-CA");
-}
-
-const EMPTY_FORM = { company: "", position: "", jobUrl: "", status: "APPLIED", appliedDate: "", notes: "" };
+const EMPTY_FORM = {
+  company: "",
+  position: "",
+  jobUrl: "",
+  status: "APPLIED",
+  appliedDate: "",
+  interviewAt: "",
+  followUpDate: "",
+  notes: "",
+};
 
 /** Create (/applications/new) and edit (/applications/:id/edit) share this page. */
 export default function ApplicationForm() {
@@ -24,7 +29,7 @@ export default function ApplicationForm() {
   const isEdit = id !== undefined;
   const navigate = useNavigate();
 
-  const [form, setForm] = useState(isEdit ? EMPTY_FORM : { ...EMPTY_FORM, appliedDate: today() });
+  const [form, setForm] = useState(isEdit ? EMPTY_FORM : { ...EMPTY_FORM, appliedDate: todayIso() });
   const [loading, setLoading] = useState(isEdit);
   const [loadError, setLoadError] = useState("");
   const [error, setError] = useState("");
@@ -45,6 +50,9 @@ export default function ApplicationForm() {
             jobUrl: app.jobUrl ?? "",
             status: app.status,
             appliedDate: app.appliedDate ?? "",
+            // The API includes seconds ("2026-12-15T14:30:00"); the date-and-time input wants "2026-12-15T14:30".
+            interviewAt: app.interviewAt ? app.interviewAt.slice(0, 16) : "",
+            followUpDate: app.followUpDate ?? "",
             notes: app.notes ?? "",
           });
         }
@@ -200,6 +208,31 @@ export default function ApplicationForm() {
                     name="appliedDate"
                     type="date"
                     value={form.appliedDate}
+                    onChange={updateField}
+                    className="h-10 rounded-lg"
+                  />
+                </div>
+              </div>
+
+              <div className="grid gap-5 sm:grid-cols-2">
+                <div className="flex flex-col gap-2">
+                  <Label htmlFor="interviewAt">Next interview</Label>
+                  <Input
+                    id="interviewAt"
+                    name="interviewAt"
+                    type="datetime-local"
+                    value={form.interviewAt}
+                    onChange={updateField}
+                    className="h-10 rounded-lg"
+                  />
+                </div>
+                <div className="flex flex-col gap-2">
+                  <Label htmlFor="followUpDate">Follow up on</Label>
+                  <Input
+                    id="followUpDate"
+                    name="followUpDate"
+                    type="date"
+                    value={form.followUpDate}
                     onChange={updateField}
                     className="h-10 rounded-lg"
                   />

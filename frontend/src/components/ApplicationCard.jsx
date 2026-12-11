@@ -1,4 +1,4 @@
-import { CalendarDays, ExternalLink, Pencil, Trash2 } from "lucide-react";
+import { BellRing, CalendarClock, CalendarDays, CalendarPlus, ExternalLink, Pencil, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import StatusBadge from "@/components/StatusBadge";
@@ -15,15 +15,10 @@ import {
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 
-// "2026-12-01" -> "Dec 1, 2026". Built from the parts so the date never shifts with the time zone.
-function formatDate(isoDate) {
-  const [year, month, day] = isoDate.split("-").map(Number);
-  return new Date(year, month - 1, day).toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  });
-}
+import { formatDate, formatDateTime } from "@/lib/dates";
+
+const LINK_CLASS =
+  "inline-flex items-center gap-1.5 rounded-sm font-medium text-coral-text underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 /** One application in the dashboard list, with edit and delete (after confirmation). */
 export default function ApplicationCard({ application, onDelete }) {
@@ -63,7 +58,7 @@ export default function ApplicationCard({ application, onDelete }) {
               href={application.jobUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-sm font-medium text-coral-text underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              className={LINK_CLASS}
             >
               <ExternalLink className="size-4" aria-hidden="true" />
               Job posting
@@ -71,6 +66,32 @@ export default function ApplicationCard({ application, onDelete }) {
             </a>
           )}
         </div>
+
+        {(application.interviewAt || application.followUpDate) && (
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-text-secondary">
+            {application.interviewAt && (
+              <>
+                <span className="inline-flex items-center gap-1.5">
+                  <CalendarClock className="size-4 text-text-subtle" aria-hidden="true" />
+                  Interview {formatDateTime(application.interviewAt)}
+                </span>
+                {/* A plain download link, not a fetch: the browser saves the .ics file and the session
+                    cookie goes along, like with any other /api request. */}
+                <a href={`/api/applications/${application.id}/interview.ics`} download className={LINK_CLASS}>
+                  <CalendarPlus className="size-4" aria-hidden="true" />
+                  Add to calendar
+                  <span className="sr-only">: interview for {name}</span>
+                </a>
+              </>
+            )}
+            {application.followUpDate && (
+              <span className="inline-flex items-center gap-1.5">
+                <BellRing className="size-4 text-text-subtle" aria-hidden="true" />
+                Follow up {formatDate(application.followUpDate)}
+              </span>
+            )}
+          </div>
+        )}
 
         {application.notes && (
           <p className="line-clamp-2 text-sm whitespace-pre-line text-text-secondary">{application.notes}</p>
