@@ -11,14 +11,19 @@ INSERT INTO users (email, full_name, password_hash) VALUES
 -- Look the id up by email, so the script does not depend on AUTO_INCREMENT values.
 SET @demo_user_id = (SELECT id FROM users WHERE email = 'demo@hired.test');
 
-INSERT INTO job_applications (user_id, company, position, job_url, status, applied_date, notes) VALUES
+-- Dates are relative to the day the database is created, so the dashboard's "Needs attention"
+-- section always has something to show: an interview in 3 days (Acme), a follow-up due today
+-- (Globex) and an application with no reply for 20 days (Initech).
+INSERT INTO job_applications
+    (user_id, company, position, job_url, status, applied_date, interview_at, follow_up_date, notes) VALUES
     (@demo_user_id, 'Acme', 'Junior Backend Developer', 'https://acme.example/jobs/123',
-     'INTERVIEW', '2026-12-01', 'Referral from a classmate'),
+     'INTERVIEW', CURDATE() - INTERVAL 10 DAY, TIMESTAMP(CURDATE() + INTERVAL 3 DAY, '10:00:00'), NULL,
+     'Referral from a classmate'),
     (@demo_user_id, 'Globex', 'Java Developer Intern', 'https://globex.example/careers/42',
-     'APPLIED', '2026-12-05', NULL),
+     'APPLIED', CURDATE() - INTERVAL 6 DAY, NULL, CURDATE(), NULL),
     (@demo_user_id, 'Initech', 'Full Stack Developer', NULL,
-     'APPLIED', '2026-12-08', 'Applied through the university job fair'),
+     'APPLIED', CURDATE() - INTERVAL 20 DAY, NULL, NULL, 'Applied through the university job fair'),
     (@demo_user_id, 'Umbrella Labs', 'Software Engineer Trainee', 'https://umbrella.example/jobs/7',
-     'OFFER', '2026-11-20', 'Offer received, answer due next week'),
+     'OFFER', CURDATE() - INTERVAL 25 DAY, NULL, NULL, 'Offer received, answer due next week'),
     (@demo_user_id, 'Hooli', 'Frontend Developer', 'https://hooli.example/jobs/frontend',
-     'REJECTED', '2026-11-15', NULL);
+     'REJECTED', CURDATE() - INTERVAL 30 DAY, NULL, NULL, NULL);

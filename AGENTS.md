@@ -14,8 +14,9 @@ It is a university Java Enterprise Edition course project. The team must be able
 1. Register, log in, log out (session-based).
 2. Create, view, edit and delete the logged-in user's own job applications.
 3. Dashboard: the user's applications, filterable by status, with a count per status.
+4. Next steps: one interview date and time and one follow-up date per application, a "Needs attention" list on the dashboard, a calendar file (.ics) download for the interview, and search.
 
-Out of scope unless `docs/STATUS.md` lists it: companies, interviews, reminders, feedback, profile editing, file uploads, emails, admin features, dark mode, translations. Do not build or scaffold these. If a task seems to need one, ask.
+Out of scope unless `docs/STATUS.md` lists it: companies, an interviews table (several rounds), reminder notifications, feedback, profile editing, file uploads, emails, admin features, dark mode, translations. Do not build or scaffold these. If a task seems to need one, ask.
 
 ## Repository map
 

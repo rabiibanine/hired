@@ -46,20 +46,24 @@ The password hash is never included in any response.
   "jobUrl": "https://acme.example/jobs/123",
   "status": "INTERVIEW",
   "appliedDate": "2026-12-01",
+  "interviewAt": "2026-12-15T14:30:00",
+  "followUpDate": "2026-12-14",
   "notes": "Referral from a classmate",
   "createdAt": "2026-12-01T09:00:00",
   "updatedAt": "2026-12-05T14:30:00"
 }
 ```
 
-`status` is one of `APPLIED`, `INTERVIEW`, `OFFER`, `REJECTED`. `jobUrl`, `appliedDate` and `notes` may be `null`.
+`status` is one of `APPLIED`, `INTERVIEW`, `OFFER`, `REJECTED`. `jobUrl`, `appliedDate`, `interviewAt`, `followUpDate` and `notes` may be `null`.
+
+`interviewAt` is the next interview as local date and time, without a time zone. Responses include seconds (`2026-12-15T14:30:00`); requests may leave them out (`2026-12-15T14:30`), and they are dropped when saved.
 
 ### Database mapping
 
 | Table              | Columns                                                                                                                                        |
 | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
 | `users`            | `id`, `email` (unique), `full_name`, `password_hash`, `created_at`                                                                             |
-| `job_applications` | `id`, `user_id` (FK -> users, cascade delete), `company`, `position`, `job_url`, `status`, `applied_date`, `notes`, `created_at`, `updated_at` |
+| `job_applications` | `id`, `user_id` (FK -> users, cascade delete), `company`, `position`, `job_url`, `status`, `applied_date`, `interview_at`, `follow_up_date`, `notes`, `created_at`, `updated_at` |
 
 ## Auth endpoints
 
@@ -105,11 +109,13 @@ Body:
   "jobUrl": "https://acme.example/jobs/123",
   "status": "APPLIED",
   "appliedDate": "2026-12-01",
+  "interviewAt": "2026-12-15T14:30",
+  "followUpDate": "",
   "notes": ""
 }
 ```
 
-`company` and `position` are required; `status` defaults to `APPLIED`.
+`company` and `position` are required; `status` defaults to `APPLIED`. Optional fields may be left out, `null` or `""`.
 Response: `201` with the created JobApplication. Error: `400`.
 
 ### PUT /api/applications/{id}
@@ -120,10 +126,16 @@ Full replacement, same body as POST. Response: `200` with the updated JobApplica
 
 Response: `204`. Error: `404`.
 
+### GET /api/applications/{id}/interview.ics
+
+Downloads the interview as an iCalendar file (`text/calendar`, `Content-Disposition: attachment`): a 1-hour event in floating local time, titled "Interview: {position} at {company}", with the job link in the description.
+Errors: `404` when the application does not exist, belongs to another user, or has no `interviewAt`.
+
 ## Not in the MVP
 
-- Dashboard counts per status are computed in the frontend from `GET /api/applications`. There is no stats endpoint.
+- Dashboard counts per status, the "Needs attention" list and search are computed in the frontend from `GET /api/applications`. There is no stats or search endpoint.
 
 ## Changelog
 
 - 2026-12-11: initial MVP contract.
+- 2026-12-11: `interviewAt` and `followUpDate` on JobApplication; `GET /api/applications/{id}/interview.ics`.

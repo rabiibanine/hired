@@ -7,7 +7,9 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import java.sql.SQLException;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.format.DateTimeParseException;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Locale;
 
@@ -34,15 +36,17 @@ public class JobApplicationService {
         return jobApplicationDAO.findById(userId, id);
     }
 
-    public JobApplication create(long userId, String company, String position, String jobUrl,
-                                 String status, String appliedDate, String notes) throws SQLException {
-        JobApplication app = validate(company, position, jobUrl, status, appliedDate, notes);
+    public JobApplication create(long userId, String company, String position, String jobUrl, String status,
+                                 String appliedDate, String interviewAt, String followUpDate, String notes)
+            throws SQLException {
+        JobApplication app = validate(company, position, jobUrl, status, appliedDate, interviewAt, followUpDate, notes);
         return jobApplicationDAO.create(userId, app);
     }
 
     public JobApplication update(long userId, long id, String company, String position, String jobUrl,
-                                 String status, String appliedDate, String notes) throws SQLException {
-        JobApplication app = validate(company, position, jobUrl, status, appliedDate, notes);
+                                 String status, String appliedDate, String interviewAt, String followUpDate,
+                                 String notes) throws SQLException {
+        JobApplication app = validate(company, position, jobUrl, status, appliedDate, interviewAt, followUpDate, notes);
         return jobApplicationDAO.update(userId, id, app);
     }
 
@@ -51,8 +55,8 @@ public class JobApplicationService {
     }
 
     // Checks every field and returns a cleaned-up application ready to save, or throws ValidationException.
-    private JobApplication validate(String company, String position, String jobUrl,
-                                    String status, String appliedDate, String notes) {
+    private JobApplication validate(String company, String position, String jobUrl, String status,
+                                    String appliedDate, String interviewAt, String followUpDate, String notes) {
         JobApplication app = new JobApplication();
         app.setCompany(requireText(company, "Company", 150));
         app.setPosition(requireText(position, "Position", 150));
@@ -72,12 +76,16 @@ public class JobApplicationService {
         String cleanStatus = emptyToNull(status);
         app.setStatus(cleanStatus == null ? JobStatus.APPLIED : parseStatus(cleanStatus));
 
-        String cleanDate = emptyToNull(appliedDate);
-        if (cleanDate != null) {
+        app.setAppliedDate(parseDate(appliedDate, "Applied date"));
+        app.setFollowUpDate(parseDate(followUpDate, "Follow-up date"));
+
+        String cleanInterview = emptyToNull(interviewAt);
+        if (cleanInterview != null) {
             try {
-                app.setAppliedDate(LocalDate.parse(cleanDate));
+                // Minutes are enough for an interview; dropping seconds keeps the stored value predictable.
+                app.setInterviewAt(LocalDateTime.parse(cleanInterview).truncatedTo(ChronoUnit.MINUTES));
             } catch (DateTimeParseException e) {
-                throw new ValidationException("Applied date must be a date like 2026-12-01");
+                throw new ValidationException("Interview must be a date and time like 2026-12-15T14:30");
             }
         }
 
@@ -89,6 +97,19 @@ public class JobApplicationService {
             app.setNotes(notes);
         }
         return app;
+    }
+
+    // Optional ISO date: empty means "not set".
+    private LocalDate parseDate(String value, String label) {
+        String clean = emptyToNull(value);
+        if (clean == null) {
+            return null;
+        }
+        try {
+            return LocalDate.parse(clean);
+        } catch (DateTimeParseException e) {
+            throw new ValidationException(label + " must be a date like 2026-12-01");
+        }
     }
 
     private JobStatus parseStatus(String status) {

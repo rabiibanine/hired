@@ -23,7 +23,8 @@ import javax.sql.DataSource;
 public class JobApplicationDAO {
 
     private static final String SELECT_COLUMNS =
-        "SELECT id, company, position, job_url, status, applied_date, notes, created_at, updated_at"
+        "SELECT id, company, position, job_url, status, applied_date, interview_at, follow_up_date, notes,"
+        + " created_at, updated_at"
         + " FROM job_applications";
 
     // MySQL sorts NULL dates last in DESC order; id breaks ties between rows created in the same second.
@@ -67,8 +68,8 @@ public class JobApplicationDAO {
         long id;
         try (Connection conn = dataSource.getConnection();
              PreparedStatement ps = conn.prepareStatement(
-                 "INSERT INTO job_applications (user_id, company, position, job_url, status, applied_date, notes)"
-                 + " VALUES (?, ?, ?, ?, ?, ?, ?)",
+                 "INSERT INTO job_applications (user_id, company, position, job_url, status, applied_date,"
+                 + " interview_at, follow_up_date, notes) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
                  Statement.RETURN_GENERATED_KEYS)) {
             ps.setLong(1, userId);
             setFields(ps, app, 2);
@@ -87,10 +88,11 @@ public class JobApplicationDAO {
         try (Connection conn = dataSource.getConnection();
              PreparedStatement ps = conn.prepareStatement(
                  "UPDATE job_applications SET company = ?, position = ?, job_url = ?, status = ?,"
-                 + " applied_date = ?, notes = ? WHERE id = ? AND user_id = ?")) {
+                 + " applied_date = ?, interview_at = ?, follow_up_date = ?, notes = ?"
+                 + " WHERE id = ? AND user_id = ?")) {
             setFields(ps, app, 1);
-            ps.setLong(7, id);
-            ps.setLong(8, userId);
+            ps.setLong(9, id);
+            ps.setLong(10, userId);
             // MySQL Connector/J counts matched rows by default, so an update that changes nothing still returns 1.
             rows = ps.executeUpdate();
         }
@@ -108,14 +110,16 @@ public class JobApplicationDAO {
         }
     }
 
-    // Sets the six editable columns, in table order, starting at parameter index "first".
+    // Sets the eight editable columns, in table order, starting at parameter index "first".
     private void setFields(PreparedStatement ps, JobApplication app, int first) throws SQLException {
         ps.setString(first, app.getCompany());
         ps.setString(first + 1, app.getPosition());
         ps.setString(first + 2, app.getJobUrl());
         ps.setString(first + 3, app.getStatus().name());
         ps.setObject(first + 4, app.getAppliedDate());
-        ps.setString(first + 5, app.getNotes());
+        ps.setObject(first + 5, app.getInterviewAt());
+        ps.setObject(first + 6, app.getFollowUpDate());
+        ps.setString(first + 7, app.getNotes());
     }
 
     private List<JobApplication> mapRows(PreparedStatement ps) throws SQLException {
@@ -136,6 +140,8 @@ public class JobApplicationDAO {
         app.setJobUrl(rs.getString("job_url"));
         app.setStatus(JobStatus.valueOf(rs.getString("status")));
         app.setAppliedDate(rs.getObject("applied_date", LocalDate.class));
+        app.setInterviewAt(rs.getObject("interview_at", LocalDateTime.class));
+        app.setFollowUpDate(rs.getObject("follow_up_date", LocalDate.class));
         app.setNotes(rs.getString("notes"));
         app.setCreatedAt(rs.getObject("created_at", LocalDateTime.class));
         app.setUpdatedAt(rs.getObject("updated_at", LocalDateTime.class));
