@@ -23,3 +23,4 @@ Settled choices and why. Agents: do not propose reversing one of these unless as
 | 2026-12-11 | CDI for wiring: DAOs and services are `@ApplicationScoped` beans, injected with `@Inject` | Covered in the course; the idiomatic Jakarta EE way                        |
 | 2026-12-11 | `job_applications.status` is a MySQL `ENUM` of the four statuses                           | The database rejects invalid values; matches the Java `JobStatus` enum     |
 | 2026-12-11 | Password hash Base64 is standard (`java.util.Base64.getEncoder()`, with padding)          | The precomputed demo user hash in `sample_data.sql` uses it                |
+| 2026-12-11 | JSON responses include null fields (`JsonbConfig.withNullValues(true)`)                    | The frontend always gets every field listed in `docs/API.md`               |
