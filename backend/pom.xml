@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <groupId>com.hired</groupId>
+  <artifactId>hired</artifactId>
+  <version>1.0</version>
+  <packaging>war</packaging>
+
+  <name>hired</name>
+  <url>https://www.github.com/rabiibanine/hired.git</url>
+
+  <properties>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+
+    <!-- Java version used to compile. Must be <= the JDK that runs Maven (check: mvn -v)
+         and <= the JDK that runs WildFly. Everyone building the project needs JDK 21 or newer.
+         (WildFly 42 runs on 17, 21 and 25; the project plans to require 21 from WildFly 44.) -->
+    <maven.compiler.release>21</maven.compiler.release>
+
+    <!-- Jakarta EE API version. MUST match your WildFly:
+           WildFly 40+ (primary variant)  -> 11.0.0 (Jakarta EE 11, Servlet 6.1)  <- WildFly 42 (ours)
+           WildFly 27 to 39               -> 10.0.0 (Jakarta EE 10, Servlet 6.0)
+         Both use the jakarta.* package namespace. -->
+    <jakartaee.version>11.0.0</jakartaee.version>
+  </properties>
+
+  <dependencyManagement>
+    <dependencies>
+      <dependency>
+        <groupId>org.junit</groupId>
+        <artifactId>junit-bom</artifactId>
+        <version>5.11.0</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+    </dependencies>
+  </dependencyManagement>
+
+  <dependencies>
+    <!-- Servlets, Filters, HttpSession, JSON-B, etc.
+         "provided": needed to compile, but WildFly supplies it at runtime,
+         so it must NOT be packaged inside the WAR. -->
+    <dependency>
+      <groupId>jakarta.platform</groupId>
+      <artifactId>jakarta.jakartaee-web-api</artifactId>
+      <version>${jakartaee.version}</version>
+      <scope>provided</scope>
+    </dependency>
+
+    <!-- Tests (optional) -->
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter</artifactId>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <!-- Output: target/hired.war, deployed under the context path /hired -->
+    <finalName>hired</finalName>
+
+    <pluginManagement>
+      <plugins>
+        <plugin>
+          <artifactId>maven-clean-plugin</artifactId>
+          <version>3.4.0</version>
+        </plugin>
+        <plugin>
+          <artifactId>maven-resources-plugin</artifactId>
+          <version>3.3.1</version>
+        </plugin>
+        <plugin>
+          <artifactId>maven-compiler-plugin</artifactId>
+          <version>3.13.0</version>
+        </plugin>
+        <plugin>
+          <artifactId>maven-surefire-plugin</artifactId>
+          <version>3.3.0</version>
+        </plugin>
+        <!-- Required for war packaging. web.xml is optional with modern servlets,
+             so don't fail the build if it's missing. -->
+        <plugin>
+          <artifactId>maven-war-plugin</artifactId>
+          <version>3.4.0</version>
+          <configuration>
+            <failOnMissingWebXml>false</failOnMissingWebXml>
+          </configuration>
+        </plugin>
+        <plugin>
+          <artifactId>maven-install-plugin</artifactId>
+          <version>3.1.2</version>
+        </plugin>
+        <plugin>
+          <artifactId>maven-deploy-plugin</artifactId>
+          <version>3.1.2</version>
+        </plugin>
+      </plugins>
+    </pluginManagement>
+
+    <plugins>
+      <!-- Deploy to a RUNNING local WildFly (management port 9990):
+             mvn clean package wildfly:deploy
+             mvn wildfly:undeploy -->
+      <plugin>
+        <groupId>org.wildfly.plugins</groupId>
+        <artifactId>wildfly-maven-plugin</artifactId>
+        <version>5.1.5.Final</version>
+      </plugin>
+    </plugins>
+  </build>
+</project>
