@@ -1,0 +1,104 @@
+# AGENTS.md: Hired
+
+Rules for AI agents working in this repository. Read this file fully before any task.
+Folder-specific rules live in `frontend/AGENTS.md` and `backend/AGENTS.md`. Both this file and the folder file apply; on conflict, the folder file wins.
+
+## Project
+
+Hired is a job application tracker. Users create an account, log in, and track their own job applications (company, position, link, status, date, notes) on a personal dashboard.
+
+It is a university Java Enterprise Edition course project. The team must be able to explain every line during the demo, so code must stay simple and conventional.
+
+## MVP scope: build only this
+
+1. Register, log in, log out (session-based).
+2. Create, view, edit and delete the logged-in user's own job applications.
+3. Dashboard: the user's applications, filterable by status, with a count per status.
+
+Out of scope unless `docs/STATUS.md` lists it: companies, interviews, reminders, feedback, profile editing, file uploads, emails, admin features, dark mode, translations. Do not build or scaffold these. If a task seems to need one, ask.
+
+## Repository map
+
+```
+AGENTS.md         this file
+branding/         logo master files + BRAND.md (visual source of truth)
+frontend/         React app (Vite)            -> frontend/AGENTS.md
+backend/          Java WAR (Maven, servlets)  -> backend/AGENTS.md
+database/         hired.sql (schema, source of truth), sample_data.sql
+docs/             STATUS.md, DECISIONS.md, API.md (shared working memory)
+documentation/    course deliverables (specs, diagrams, screenshots). Do not edit unless asked.
+```
+
+## Stack (pinned)
+
+| Layer    | Technology                                                                                                                                                 |
+| -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Frontend | React 19, Vite 8, React Router 7 (`react-router-dom`), Tailwind CSS 4, shadcn/ui (Base UI variant), lucide-react. JavaScript (`.jsx`/`.js`), no TypeScript |
+| Backend  | Java (compiled for release 21, runs on JDK 25), Jakarta EE 11 Web API, plain Servlets + Filters, JDBC DAOs, JSON-B                                         |
+| Server   | WildFly 42 (Jakarta EE 11), installed at `$WILDFLY_HOME`                                                                                                   |
+| Database | MySQL, database `hired`, accessed only through the WildFly DataSource `java:jboss/datasources/HiredDS`                                                     |
+
+## Running
+
+Run each toolchain's commands inside its own folder. Never create `package.json`, `pom.xml`, `node_modules` or build output at the repo root.
+
+```bash
+# Backend (WildFly must be running in another terminal: $WILDFLY_HOME/bin/standalone.sh)
+cd backend && mvn clean package wildfly:deploy     # API at http://localhost:8080/hired/api
+
+# Frontend
+cd frontend && npm run dev                         # http://localhost:5173, /api is proxied to WildFly
+```
+
+Do not modify anything under `$WILDFLY_HOME` (server config, drivers, datasources). That is done by the team, by hand.
+
+## Allowed technologies
+
+- Backend: Jakarta Servlets, Filters, HttpSession, JSON-B, JDBC with `PreparedStatement`, DataSource via JNDI (`@Resource`), Maven, WildFly.
+- Frontend: only the packages already in `frontend/package.json`.
+
+## Not allowed without asking first
+
+- JPA/Hibernate or any ORM, Spring (any part), JAX-RS, EJB, CDI beans for application logic, Lombok, JWT libraries.
+- Any new Maven dependency or npm package.
+- TypeScript, other CSS frameworks, other component libraries, other icon sets.
+
+If a task seems to need something outside the allowed list, stop and ask instead of adding it.
+
+## Code principles
+
+- Simple and readable over clever. No layers or abstractions beyond those described in the folder rules.
+- All identifiers, file names, database names, JSON fields and comments are in English.
+- Comments explain why, not what.
+- Make the smallest change that completes the task. Do not refactor or reformat unrelated code.
+- The product name in any text is "Hired". The stylized `h!red` exists only in the logo artwork.
+
+## Security baseline (always applies)
+
+- Never commit secrets: passwords, database credentials, `.env` files. Credentials live in the WildFly configuration, not in the repo.
+- SQL only through `PreparedStatement` with parameters. Never build SQL by concatenating input.
+- Every query on user data is restricted to the logged-in user's id, taken from the session.
+- Never return, print or log passwords or password hashes.
+- Validate all input on the backend. Frontend validation is only for user experience.
+
+## Working memory: docs/
+
+- At the start of every task, read `docs/STATUS.md`.
+- Before creating, changing or calling an endpoint, read `docs/API.md`. If you change the contract, update `docs/API.md` in the same change.
+- Before reopening a settled choice, check `docs/DECISIONS.md`. When the team makes a new decision, add one line there.
+- At the end of every task, update `docs/STATUS.md`: tick what is done, add a one-line note, add any known issue you found. Keep it short and delete stale notes.
+
+## Pointers
+
+- Any UI, styling, color, font, icon or logo work: read `branding/BRAND.md` first.
+- Database schema: `database/hired.sql` is the source of truth.
+
+## Git
+
+- Do not commit or push unless asked.
+- When asked to commit: small, focused commits with messages like `feat: add login page` (types: feat, fix, docs, style, refactor, chore).
+- Never commit `node_modules/`, `dist/`, `target/` or `.env`.
+
+## When unsure
+
+Ask instead of guessing: unclear requirements, a missing decision, or anything outside the MVP scope.
