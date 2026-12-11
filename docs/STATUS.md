@@ -12,11 +12,10 @@ How to use this file (agents and humans):
 
 ## Next, in order
 
-1. Frontend auth: `api.js`, `authService.js`, `AuthContext`, `useAuth`, `ProtectedRoute`, layouts, Login, Register, routes.
-2. Backend applications CRUD: `JobApplication`, `JobStatus`, `JobApplicationDAO`, `JobApplicationService`, `JobApplicationServlet`.
-3. Frontend: Dashboard (list, status filter, counts, `StatusBadge`) and `ApplicationForm` (create and edit).
-4. Logo component. Blocked: needs the outlined SVG files in `branding/`.
-5. README: setup and run instructions.
+1. Backend applications CRUD: `JobApplication`, `JobStatus`, `JobApplicationDAO`, `JobApplicationService`, `JobApplicationServlet`.
+2. Frontend: Dashboard (list, status filter, counts, `StatusBadge`; replaces the placeholder page) and `ApplicationForm` (create and edit).
+3. Logo component. Blocked: needs the outlined SVG files in `branding/`. Navbar and AuthLayout show "Hired" as text until then.
+4. README: setup and run instructions.
 
 ## Done
 
@@ -31,12 +30,14 @@ How to use this file (agents and humans):
 - [x] Brand tokens: colors, fonts and radius from `BRAND.md` in `src/index.css`; fonts imported in `src/main.jsx`.
 - [x] Vite dev proxy: `/api` -> WildFly `/hired`, with `cookiePathRewrite`.
 - [x] Backend auth: register, login, logout, me; `AuthenticationFilter`; session config in `web.xml`. `PasswordUtilTest` checks the sample hash.
+- [x] Frontend auth: `api.js`, `authService.js`, `AuthContext`, `useAuth`, `ProtectedRoute`, `Navbar`, layouts, Login, Register, routes. Vite template files removed.
 
 ## Known issues
 
-- `npm run lint` fails on shadcn's generated `src/components/ui/button.jsx` (`react-refresh/only-export-components`, it exports `buttonVariants`). Build is fine. Fix: ignore that rule for `src/components/ui/` in the ESLint config (needs team OK).
+- `npm run lint` fails only on shadcn-generated files in `src/components/ui/`: `button.jsx` (`react-refresh/only-export-components`) and unused `React` imports in `alert`, `card`, `input`, `label`. Build is fine. Fix: relax those rules for `src/components/ui/` in the ESLint config (needs team OK).
 
 ## Notes
 
 - 2026-12-11: sample data login is `demo@hired.test` / `demo1234`.
 - 2026-12-11: backend auth tested with curl on WildFly, directly and through the Vite proxy (cookie path rewrite works).
+- 2026-12-11: frontend auth clicked through in the browser by the team: login, wrong password, reload, logout, register, redirects all work.

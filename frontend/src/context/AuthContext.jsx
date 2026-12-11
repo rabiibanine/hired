@@ -1,0 +1,45 @@
+import { useEffect, useState } from "react";
+import { AuthContext } from "@/hooks/useAuth";
+import { setUnauthorizedHandler } from "@/services/api";
+import * as authService from "@/services/authService";
+
+export function AuthProvider({ children }) {
+  const [user, setUser] = useState(null);
+  // True until we know whether a session already exists, so pages do not flash the login form.
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    // A 401 anywhere means the session is gone. Clearing the user is enough:
+    // ProtectedRoute then redirects to /login.
+    setUnauthorizedHandler(() => setUser(null));
+
+    authService
+      .getCurrentUser()
+      .then(setUser)
+      .catch(() => setUser(null))
+      .finally(() => setLoading(false));
+  }, []);
+
+  async function login(email, password) {
+    setUser(await authService.login(email, password));
+  }
+
+  async function register(email, password, fullName) {
+    setUser(await authService.register(email, password, fullName));
+  }
+
+  async function logout() {
+    try {
+      await authService.logout();
+    } catch {
+      // Ignored: the session may already be gone, and the user asked to leave either way.
+    }
+    setUser(null);
+  }
+
+  return (
+    <AuthContext.Provider value={{ user, loading, login, register, logout }}>
+      {children}
+    </AuthContext.Provider>
+  );
+}
