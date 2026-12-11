@@ -14,7 +14,7 @@ How to use this file (agents and humans):
 
 1. Backend applications CRUD: `JobApplication`, `JobStatus`, `JobApplicationDAO`, `JobApplicationService`, `JobApplicationServlet`.
 2. Frontend: Dashboard (list, status filter, counts, `StatusBadge`; replaces the placeholder page) and `ApplicationForm` (create and edit).
-3. Logo component. Blocked: needs the outlined SVG files in `branding/`. Navbar and AuthLayout show "Hired" as text until then.
+3. Logo component (`<Logo />`, favicon). SVG files are in `branding/` (names in BRAND.md section 2); Navbar and AuthLayout show "Hired" as text until this step.
 4. README: setup and run instructions.
 
 ## Done

@@ -21,18 +21,21 @@ Last updated: 2026-12-11
 
 ### Variants
 
-| Variant                 | Use                                  | Source file                       | Component usage                 |
-| ----------------------- | ------------------------------------ | --------------------------------- | ------------------------------- |
-| Full wordmark           | Navbar, auth pages, landing, README  | `branding/logo-full.svg`          | `<Logo />`                      |
-| Full wordmark, reversed | On charcoal (`#1E293B`) backgrounds  | `branding/logo-full-reversed.svg` | `<Logo reversed />`             |
-| Icon `h!`               | Compact spaces, collapsed sidebar    | `branding/logo-icon.svg`          | `<Logo variant="icon" />`       |
-| Icon `h!`, boxed        | App icon, favicon, avatar-like spots | `branding/logo-icon-boxed.svg`    | `<Logo variant="icon" boxed />` |
+| Variant                 | Use                                            | Source file                             | Component usage                    |
+| ----------------------- | ---------------------------------------------- | --------------------------------------- | ---------------------------------- |
+| Full wordmark           | Navbar, auth pages, landing, README            | `branding/hired-logo-full_white.svg`    | `<Logo />`                         |
+| Full wordmark, reversed | On charcoal (`#1E293B`) backgrounds            | `branding/hired-logo-full_dark.svg`     | `<Logo reversed />`                |
+| Icon `h!`               | Compact spaces on light backgrounds            | `branding/hired-icon_nobox.svg`         | `<Logo variant="icon" />`          |
+| Icon `h!`, reversed     | Compact spaces on charcoal (collapsed sidebar) | `branding/hired-icon_noboxreversed.svg` | `<Logo variant="icon" reversed />` |
+| Icon `h!`, boxed        | App icon, favicon, avatar-like spots           | `branding/hired-icon_box.svg`           | `<Logo variant="icon" boxed />`    |
+
+File names name the background each file is for: `_white` is for light backgrounds (charcoal letters), `_dark` is for dark backgrounds (light letters). The full wordmark files are cropped tight to the artwork. The icon files are 512×512 squares with built-in padding around the `h!`.
 
 ### Rules
 
 - The wordmark is **outlined vector paths**, not live text. Never recreate it by typing `h!red` in HTML/CSS with any font.
-- The `!` is **always** coral `#FF5A5F`. The rest is charcoal `#1E293B` on light backgrounds, or white `#FFFFFF` in the reversed variant. These are the only approved colorways.
-- Boxed icon colors are exactly as defined in `branding/logo-icon-boxed.svg`. Do not alter them.
+- The `!` is **always** coral `#FF5A5F`. The rest is charcoal `#1E293B` on light backgrounds, or light `#F8FAFC` (the `nav-text` color) in the reversed variants. These are the only approved colorways.
+- Boxed icon colors are exactly as defined in `branding/hired-icon_box.svg` (charcoal box, light `h`, coral `!`). Do not alter them.
 - Do **not**: recolor, stretch, skew, rotate, outline, add shadows or gradients, change the font, change letter spacing, or place on busy backgrounds or low-contrast fills.
 - Keep generous negative space around the logo.
 - Proposed defaults (adjust once final files exist): clear space on every side equals the height of the `!` glyph; minimum width 80px for the full wordmark, 16px for the icon.
