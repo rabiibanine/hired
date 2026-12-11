@@ -18,9 +18,8 @@ How to use this file (agents and humans):
 
 - [x] MVP folder structure committed.
 - [x] Frontend scaffold: Vite + React, Tailwind v4, shadcn init (Base UI, `base-vega`), lucide-react, react-router-dom, font packages.
-- [x] Backend `pom.xml`: WAR, Jakarta EE 11 API, wildfly-maven-plugin. `mvn clean package` builds `hired.war`.
-- [x] (human) WildFly 42 installed, JDK 25.
-- [x] (human) WildFly: MySQL driver module `com.mysql` and `HiredDS` datasource; connection test succeeds.
+- [x] Backend `pom.xml`: WAR, Jakarta EE 11 API. `mvn clean package` builds `hired.war`.
+- [x] WildFly 42 (JDK 25) in Docker: `backend/Dockerfile`, `backend/docker/configure-wildfly.cli`, service `wildfly` in `compose.yaml`. A local WildFly install is no longer needed.
 - [x] Brand guidelines: `branding/BRAND.md`.
 - [x] Agent rules and docs: `AGENTS.md` files, `docs/`.
 - [x] Database: `hired.sql` schema and `sample_data.sql` (demo user + 5 applications); load cleanly in the Docker MySQL 9.7 (`compose.yaml`).
@@ -45,3 +44,5 @@ How to use this file (agents and humans):
 - 2026-12-11: applications API tested with curl: CRUD, status filter, validation errors, 404/405, and a second user cannot read, change or delete the demo user's rows. JSON now includes null fields.
 - 2026-12-11: Dashboard and application form clicked through in the browser by the team: list, filters, counts, create, edit, delete, not-found page, narrow layout.
 - 2026-12-11: logo and favicon checked in the browser by the team (login, register, navbar, tab icon).
+- 2026-12-11: WildFly in Docker tested: HiredDS binds, hired.war deploys, login/list/create/delete/logout work directly and through the Vite proxy.
+- 2026-12-11: team checked the app in the browser against WildFly in Docker; everything works.

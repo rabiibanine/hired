@@ -1,0 +1,15 @@
+# Configures WildFly for Hired. Run by the Dockerfile at image build time.
+# The ${env.*} values are NOT filled in now: WildFly reads them from the container's environment
+# each time it starts, so no database credentials are stored in the image.
+
+embed-server --server-config=standalone.xml --std-out=discard
+
+# MySQL JDBC driver as a WildFly module named com.mysql.
+module add --name=com.mysql --resources=/tmp/mysql-connector-j.jar --dependencies=javax.api,jakarta.transaction.api
+
+/subsystem=datasources/jdbc-driver=mysql:add(driver-name=mysql, driver-module-name=com.mysql, driver-class-name=com.mysql.cj.jdbc.Driver)
+
+# "mysql" is the database service name in compose.yaml.
+data-source add --name=HiredDS --jndi-name=java:jboss/datasources/HiredDS --driver-name=mysql --connection-url=jdbc:mysql://mysql:3306/${env.MYSQL_DATABASE} --user-name=${env.MYSQL_USER} --password=${env.MYSQL_PASSWORD} --valid-connection-checker-class-name=org.jboss.jca.adapters.jdbc.extensions.mysql.MySQLValidConnectionChecker --exception-sorter-class-name=org.jboss.jca.adapters.jdbc.extensions.mysql.MySQLExceptionSorter --validate-on-match=true --background-validation=false
+
+stop-embedded-server

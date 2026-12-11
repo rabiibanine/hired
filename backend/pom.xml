@@ -99,16 +99,5 @@
         </plugin>
       </plugins>
     </pluginManagement>
-
-    <plugins>
-      <!-- Deploy to a RUNNING local WildFly (management port 9990):
-             mvn clean package wildfly:deploy
-             mvn wildfly:undeploy -->
-      <plugin>
-        <groupId>org.wildfly.plugins</groupId>
-        <artifactId>wildfly-maven-plugin</artifactId>
-        <version>5.1.5.Final</version>
-      </plugin>
-    </plugins>
   </build>
 </project>

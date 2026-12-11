@@ -1,6 +1,8 @@
-# Local development database for Hired.
-#   Start:            docker compose up -d
-#   Logs:             docker compose logs -f mysql
+# Local development environment for Hired: MySQL and the backend (WildFly with hired.war).
+#   Start:            docker compose up -d --build     (API at http://localhost:8080/hired/api)
+#   After a backend code change:
+#                     docker compose up -d --build wildfly
+#   Logs:             docker compose logs -f wildfly   (or mysql)
 #   MySQL shell:      docker compose exec mysql mysql -u hired -p hired
 #   Stop:             docker compose down
 #   Reset (wipes all data, re-runs the SQL scripts on next start):
@@ -20,7 +22,7 @@ services:
       MYSQL_PASSWORD: ${MYSQL_PASSWORD}
       TZ: UTC
     ports:
-      # Only reachable from this machine. WildFly connects to localhost:3306.
+      # Only reachable from this machine, for SQL tools. WildFly connects through the compose network (mysql:3306).
       - "127.0.0.1:3306:3306"
     volumes:
       - mysql-data:/var/lib/mysql
@@ -32,6 +34,23 @@ services:
       interval: 10s
       timeout: 5s
       retries: 10
+
+  wildfly:
+    build: ./backend
+    container_name: hired-wildfly
+    restart: unless-stopped
+    environment:
+      # Read by the HiredDS datasource at startup (see backend/docker/configure-wildfly.cli).
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      TZ: UTC
+    ports:
+      # Only reachable from this machine. The Vite dev server proxies /api here.
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      mysql:
+        condition: service_healthy
 
 volumes:
   mysql-data:
