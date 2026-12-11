@@ -1,6 +1,9 @@
 <p align="center">
   <img src="branding/hired-logo-full.svg" alt="Hired" width="220">
 </p>
+<p align="center">
+  <img src="branding/hired-logo-full_reversed.svg" alt="Hired" width="220">
+</p>
 
 # Hired
 
