@@ -54,7 +54,7 @@ Do not modify anything under `$WILDFLY_HOME` (server config, drivers, datasource
 
 ## Allowed technologies
 
-- Backend: Jakarta Servlets, Filters, HttpSession, JSON-B, JDBC with `PreparedStatement`, DataSource via JNDI (`@Resource`), Maven, WildFly.
+- Backend: Jakarta Servlets, Filters, HttpSession, CDI (`@ApplicationScoped`, `@Inject`), JSON-B, JDBC with `PreparedStatement`, DataSource via JNDI (`@Resource`), Maven, WildFly.
 - Frontend: only the packages already in `frontend/package.json`.
 
 ## Not allowed without asking first

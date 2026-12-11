@@ -34,28 +34,46 @@ Request flow: `AuthenticationFilter` -> Servlet -> Service -> DAO -> MySQL.
 | `com.hired.filter`     | `AuthenticationFilter`.                                                                                                          |
 | `com.hired.util`       | `JsonUtil` (JSON-B helpers), `PasswordUtil` (PBKDF2).                                                                            |
 
-### Wiring (no CDI)
+### Wiring (CDI)
 
-Servlets get the DataSource by resource injection and build their own service and DAO objects in `init()`. Services and DAOs are plain classes created with `new`.
+DAOs and services are CDI beans annotated `@ApplicationScoped`. Each layer gets the one below it with `@Inject`. Never create services or DAOs with `new`.
 
 ```java
-@WebServlet("/api/applications/*")
-public class JobApplicationServlet extends HttpServlet {
+@ApplicationScoped
+public class JobApplicationDAO {
 
     @Resource(lookup = "java:jboss/datasources/HiredDS")
     private DataSource dataSource;
 
-    private JobApplicationService service;
-
-    @Override
-    public void init() {
-        service = new JobApplicationService(new JobApplicationDAO(dataSource));
+    public List<JobApplication> findByUser(long userId) {
+        try (Connection conn = dataSource.getConnection();
+             PreparedStatement ps = conn.prepareStatement(
+                 "SELECT * FROM job_applications WHERE user_id = ?")) {
+            // ...
+        }
     }
+}
+
+@ApplicationScoped
+public class JobApplicationService {
+
+    @Inject
+    private JobApplicationDAO dao;
+}
+
+@WebServlet("/api/applications/*")
+public class JobApplicationServlet extends HttpServlet {
+
+    @Inject
+    private JobApplicationService service;
 }
 ```
 
-- DAOs receive the `DataSource` in their constructor and open one `Connection` per operation with try-with-resources.
-- Never keep a `Connection` in a field. Never use `DriverManager`. Never hardcode database URLs or credentials.
+- `@ApplicationScoped` makes one shared instance, so beans must not keep per-request or per-user state in fields. Pass the user id as a method parameter.
+- Bean classes need a no-arg constructor (the default one is fine) and must not be `final`.
+- No `beans.xml` is needed: `@ApplicationScoped` is enough for WildFly to discover the bean.
+- Models (`User`, `JobApplication`) are plain objects, not beans.
+- DAOs open one `Connection` per operation with try-with-resources. Never keep a `Connection` in a field. Never use `DriverManager`. Never hardcode database URLs or credentials.
 
 ## Servlet conventions
 
@@ -118,7 +136,8 @@ Validation failures throw a dedicated exception that the servlet turns into a 40
 
 ## Do not
 
-- Use JPA/Hibernate, Spring, JAX-RS, EJB, CDI beans or Lombok.
+- Use JPA/Hibernate, Spring, JAX-RS, EJB or Lombok.
+- Create services or DAOs with `new` (inject them).
 - Use `DriverManager` or build SQL from strings.
 - Put SQL outside DAOs or business rules inside servlets.
 - Add a Maven dependency without asking.
