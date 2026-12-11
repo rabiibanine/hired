@@ -12,8 +12,7 @@ How to use this file (agents and humans):
 
 ## Next, in order
 
-1. Logo component (`<Logo />`, favicon). SVG files are in `branding/` (names in BRAND.md section 2); Navbar and AuthLayout show "Hired" as text until this step.
-2. README: setup and run instructions.
+1. README: setup and run instructions.
 
 ## Done
 
@@ -29,12 +28,14 @@ How to use this file (agents and humans):
 - [x] Vite dev proxy: `/api` -> WildFly `/hired`, with `cookiePathRewrite`.
 - [x] Backend auth: register, login, logout, me; `AuthenticationFilter`; session config in `web.xml`. `PasswordUtilTest` checks the sample hash.
 - [x] Backend applications CRUD: `JobStatus`, `JobApplication`, `JobApplicationDAO`, `JobApplicationService`, `JobApplicationServlet` (`/api/applications`, all queries scoped to the session user).
+- [x] Logo: `Logo.jsx` (full, icon, reversed, boxed) in Navbar and AuthLayout; `public/favicon.svg` is the boxed icon.
 - [x] Frontend applications: Dashboard (list, status filter in `?status=`, counts, empty states, delete with confirmation), `ApplicationCard`, `StatusBadge`, `ApplicationForm` (create and edit), `applicationService.js`.
 - [x] Frontend auth: `api.js`, `authService.js`, `AuthContext`, `useAuth`, `ProtectedRoute`, `Navbar`, layouts, Login, Register, routes. Vite template files removed.
 
 ## Known issues
 
 - `npm run lint` fails only on shadcn-generated files in `src/components/ui/`: `button.jsx` and `badge.jsx` (`react-refresh/only-export-components`) and unused `React` imports in `alert`, `alert-dialog`, `card`, `input`, `label`, `native-select`, `textarea`. Build is fine. Fix: relax those rules for `src/components/ui/` in the ESLint config (needs team OK).
+- Only `favicon.svg` exists; `favicon.ico`, `apple-touch-icon.png` and `og-image.png` from BRAND.md section 8 are not made yet.
 
 ## Notes
 
@@ -43,3 +44,4 @@ How to use this file (agents and humans):
 - 2026-12-11: frontend auth clicked through in the browser by the team: login, wrong password, reload, logout, register, redirects all work.
 - 2026-12-11: applications API tested with curl: CRUD, status filter, validation errors, 404/405, and a second user cannot read, change or delete the demo user's rows. JSON now includes null fields.
 - 2026-12-11: Dashboard and application form clicked through in the browser by the team: list, filters, counts, create, edit, delete, not-found page, narrow layout.
+- 2026-12-11: logo and favicon checked in the browser by the team (login, register, navbar, tab icon).
