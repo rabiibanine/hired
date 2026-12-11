@@ -12,12 +12,11 @@ How to use this file (agents and humans):
 
 ## Next, in order
 
-1. Backend auth: `User`, `UserDAO`, `AuthService`, `PasswordUtil`, `JsonUtil`, `AuthServlet`, `AuthenticationFilter`, `web.xml` session config.
-2. Frontend auth: `api.js`, `authService.js`, `AuthContext`, `useAuth`, `ProtectedRoute`, layouts, Login, Register, routes.
-3. Backend applications CRUD: `JobApplication`, `JobStatus`, `JobApplicationDAO`, `JobApplicationService`, `JobApplicationServlet`.
-4. Frontend: Dashboard (list, status filter, counts, `StatusBadge`) and `ApplicationForm` (create and edit).
-5. Logo component. Blocked: needs the outlined SVG files in `branding/`.
-6. README: setup and run instructions.
+1. Frontend auth: `api.js`, `authService.js`, `AuthContext`, `useAuth`, `ProtectedRoute`, layouts, Login, Register, routes.
+2. Backend applications CRUD: `JobApplication`, `JobStatus`, `JobApplicationDAO`, `JobApplicationService`, `JobApplicationServlet`.
+3. Frontend: Dashboard (list, status filter, counts, `StatusBadge`) and `ApplicationForm` (create and edit).
+4. Logo component. Blocked: needs the outlined SVG files in `branding/`.
+5. README: setup and run instructions.
 
 ## Done
 
@@ -31,6 +30,7 @@ How to use this file (agents and humans):
 - [x] Database: `hired.sql` schema and `sample_data.sql` (demo user + 5 applications); load cleanly in the Docker MySQL 9.7 (`compose.yaml`).
 - [x] Brand tokens: colors, fonts and radius from `BRAND.md` in `src/index.css`; fonts imported in `src/main.jsx`.
 - [x] Vite dev proxy: `/api` -> WildFly `/hired`, with `cookiePathRewrite`.
+- [x] Backend auth: register, login, logout, me; `AuthenticationFilter`; session config in `web.xml`. `PasswordUtilTest` checks the sample hash.
 
 ## Known issues
 
@@ -38,5 +38,5 @@ How to use this file (agents and humans):
 
 ## Notes
 
-- 2026-12-11: Vite proxy done; not yet tested against a running backend.
-- 2026-12-11: sample data login is `demo@hired.test` / `demo1234`. Its hash uses standard Base64 (`java.util.Base64.getEncoder()`); `PasswordUtil` must match.
+- 2026-12-11: sample data login is `demo@hired.test` / `demo1234`.
+- 2026-12-11: backend auth tested with curl on WildFly, directly and through the Vite proxy (cookie path rewrite works).
