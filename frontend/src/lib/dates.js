@@ -1,0 +1,46 @@
+// Date helpers. The API sends dates as "2026-12-01" and interview times as "2026-12-15T14:30:00",
+// both without a time zone, so they are read as the user's own local time.
+
+// Today in the user's time zone as YYYY-MM-DD (the en-CA locale happens to use that format).
+export function todayIso() {
+  return new Date().toLocaleDateString("en-CA");
+}
+
+// "2026-12-01" -> a Date at local midnight. Built from the parts so the day never shifts with the time zone.
+function parseDate(isoDate) {
+  const [year, month, day] = isoDate.slice(0, 10).split("-").map(Number);
+  return new Date(year, month - 1, day);
+}
+
+// Whole days from today to the given date: 0 today, 1 tomorrow, -2 two days ago.
+export function daysFromToday(isoDate) {
+  const msPerDay = 24 * 60 * 60 * 1000;
+  return Math.round((parseDate(isoDate) - parseDate(todayIso())) / msPerDay);
+}
+
+// "2026-12-01" -> "Dec 1, 2026"
+export function formatDate(isoDate) {
+  return parseDate(isoDate).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+}
+
+// "2026-12-15T14:30:00" -> "Tue, Dec 15, 2:30 PM"
+export function formatDateTime(isoDateTime) {
+  const [hours, minutes] = isoDateTime.slice(11, 16).split(":").map(Number);
+  const date = parseDate(isoDateTime);
+  date.setHours(hours, minutes);
+  return date.toLocaleString("en-US", {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+}
+
+// 0 -> "today", 1 -> "tomorrow", 3 -> "in 3 days"
+export function relativeDays(days) {
+  if (days === 0) return "today";
+  if (days === 1) return "tomorrow";
+  if (days === -1) return "yesterday";
+  return days > 0 ? `in ${days} days` : `${-days} days ago`;
+}

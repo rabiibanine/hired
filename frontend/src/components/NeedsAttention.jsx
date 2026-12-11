@@ -1,0 +1,93 @@
+import { BellRing, CalendarClock, ChevronRight, Hourglass } from "lucide-react";
+import { Link } from "react-router-dom";
+import { Card, CardContent } from "@/components/ui/card";
+import { daysFromToday, formatDateTime, relativeDays } from "@/lib/dates";
+
+const UPCOMING_INTERVIEW_DAYS = 7;
+const NO_REPLY_DAYS = 14;
+
+// The three kinds of "what should I do now?" items. Rejected applications never need attention.
+function findItems(applications) {
+  const active = applications.filter((app) => app.status !== "REJECTED");
+
+  const interviews = active
+    .filter((app) => app.interviewAt)
+    .map((app) => ({ app, days: daysFromToday(app.interviewAt) }))
+    .filter((item) => item.days >= 0 && item.days <= UPCOMING_INTERVIEW_DAYS)
+    .sort((a, b) => a.app.interviewAt.localeCompare(b.app.interviewAt))
+    .map(({ app, days }) => ({
+      app,
+      icon: CalendarClock,
+      text: `Interview ${relativeDays(days)}`,
+      detail: formatDateTime(app.interviewAt),
+    }));
+
+  const followUps = active
+    .filter((app) => app.followUpDate)
+    .map((app) => ({ app, days: daysFromToday(app.followUpDate) }))
+    .filter((item) => item.days <= 0)
+    .sort((a, b) => a.days - b.days)
+    .map(({ app, days }) => ({
+      app,
+      icon: BellRing,
+      text: days === 0 ? "Follow up today" : `Follow-up was due ${relativeDays(days)}`,
+    }));
+
+  // Still "Applied" after two weeks and no follow-up planned yet.
+  const noReply = active
+    .filter((app) => app.status === "APPLIED" && app.appliedDate && !app.followUpDate)
+    .map((app) => ({ app, days: daysFromToday(app.appliedDate) }))
+    .filter((item) => item.days <= -NO_REPLY_DAYS)
+    .sort((a, b) => a.days - b.days)
+    .map(({ app, days }) => ({
+      app,
+      icon: Hourglass,
+      text: `No reply since you applied ${relativeDays(days)}`,
+    }));
+
+  return [...interviews, ...followUps, ...noReply];
+}
+
+/** Upcoming interviews, due follow-ups and applications without a reply. Hidden when there are none. */
+export default function NeedsAttention({ applications }) {
+  const items = findItems(applications);
+  if (items.length === 0) {
+    return null;
+  }
+
+  return (
+    <section aria-labelledby="needs-attention-title">
+      <Card className="gap-0 py-0 shadow-sm">
+        <CardContent className="px-0">
+          <h2 id="needs-attention-title" className="px-5 pt-4 pb-2 font-display text-lg font-semibold">
+            Needs attention
+          </h2>
+          <ul className="divide-y divide-border">
+            {items.map((item) => {
+              const Icon = item.icon;
+              return (
+                <li key={`${item.text}-${item.app.id}`}>
+                  <Link
+                    to={`/applications/${item.app.id}/edit`}
+                    className="flex min-h-12 items-center gap-3 px-5 py-3 text-sm hover:bg-surface-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+                  >
+                    <Icon className="size-5 shrink-0 text-text-subtle" aria-hidden="true" />
+                    <span className="min-w-0 flex-1">
+                      <span className="font-medium">{item.text}</span>
+                      <span className="text-text-secondary">
+                        {" · "}
+                        {item.app.position} at {item.app.company}
+                        {item.detail && ` · ${item.detail}`}
+                      </span>
+                    </span>
+                    <ChevronRight className="size-4 shrink-0 text-text-subtle" aria-hidden="true" />
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </CardContent>
+      </Card>
+    </section>
+  );
+}

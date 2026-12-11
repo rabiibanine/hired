@@ -1,10 +1,12 @@
-import { Briefcase, CircleAlert, LoaderCircle, Plus, SearchX } from "lucide-react";
+import { Briefcase, CircleAlert, LoaderCircle, Plus, Search, SearchX, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import ApplicationCard from "@/components/ApplicationCard";
+import NeedsAttention from "@/components/NeedsAttention";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import { findStatus, STATUSES } from "@/lib/statuses";
 import { cn } from "@/lib/utils";
 import { deleteApplication, listApplications } from "@/services/applicationService";
@@ -18,10 +20,11 @@ export default function Dashboard() {
   const [deleteError, setDeleteError] = useState("");
   const [reloadCount, setReloadCount] = useState(0);
 
-  // The filter lives in the URL (?status=OFFER), so it survives a reload and the back button.
+  // Filter and search live in the URL (?status=OFFER&q=acme), so they survive a reload and the back button.
   const [searchParams, setSearchParams] = useSearchParams();
   const statusParam = searchParams.get("status");
   const activeStatus = findStatus(statusParam) ? statusParam : ALL;
+  const query = searchParams.get("q") ?? "";
 
   // One request loads everything: the counts need all applications, and filtering happens in the browser.
   useEffect(() => {
@@ -54,8 +57,20 @@ export default function Dashboard() {
     setReloadCount((count) => count + 1);
   }
 
+  function updateParams(status, q, options) {
+    const params = {};
+    if (status !== ALL) params.status = status;
+    if (q !== "") params.q = q;
+    setSearchParams(params, options);
+  }
+
   function selectStatus(value) {
-    setSearchParams(value === ALL ? {} : { status: value });
+    updateParams(value, query);
+  }
+
+  // replace: typing should not add one history entry per letter.
+  function changeQuery(value) {
+    updateParams(activeStatus, value, { replace: true });
   }
 
   async function handleDelete(id) {
@@ -68,12 +83,19 @@ export default function Dashboard() {
     }
   }
 
+  // Search first, so the counts on the filter buttons show how many matches each status has.
+  const search = query.trim().toLowerCase();
+  const matching = search
+    ? applications.filter(
+        (app) => app.company.toLowerCase().includes(search) || app.position.toLowerCase().includes(search),
+      )
+    : applications;
   const counts = {};
   for (const status of STATUSES) {
-    counts[status.value] = applications.filter((app) => app.status === status.value).length;
+    counts[status.value] = matching.filter((app) => app.status === status.value).length;
   }
-  const visible = activeStatus === ALL ? applications : applications.filter((app) => app.status === activeStatus);
-  const filters = [{ value: ALL, label: "All", count: applications.length }].concat(
+  const visible = activeStatus === ALL ? matching : matching.filter((app) => app.status === activeStatus);
+  const filters = [{ value: ALL, label: "All", count: matching.length }].concat(
     STATUSES.map((status) => ({ value: status.value, label: status.label, count: counts[status.value] })),
   );
 
@@ -115,6 +137,36 @@ export default function Dashboard() {
 
       {!loading && !loadError && (
         <>
+          <NeedsAttention applications={applications} />
+
+          {applications.length > 0 && (
+            <div className="relative max-w-sm">
+              <Search
+                className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-text-subtle"
+                aria-hidden="true"
+              />
+              <Input
+                type="search"
+                aria-label="Search by company or position"
+                placeholder="Search company or position"
+                value={query}
+                onChange={(e) => changeQuery(e.target.value)}
+                className="h-10 rounded-lg pr-10 pl-9 [&::-webkit-search-cancel-button]:hidden"
+              />
+              {query && (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label="Clear search"
+                  onClick={() => changeQuery("")}
+                  className="absolute top-1/2 right-0.5 size-9 -translate-y-1/2 rounded-lg text-text-subtle"
+                >
+                  <X className="size-4" aria-hidden="true" />
+                </Button>
+              )}
+            </div>
+          )}
+
           <div role="group" aria-label="Filter by status" className="flex flex-wrap gap-2">
             {filters.map((filter) => {
               const active = filter.value === activeStatus;
@@ -166,10 +218,14 @@ export default function Dashboard() {
           {applications.length > 0 && visible.length === 0 && (
             <EmptyState
               icon={SearchX}
-              title={`No applications with status ${findStatus(activeStatus).label}`}
-              text="Choose another status, or show all your applications."
+              title={
+                search
+                  ? `No applications match "${query.trim()}"`
+                  : `No applications with status ${findStatus(activeStatus).label}`
+              }
+              text="Change the search or the status, or show all your applications."
             >
-              <Button variant="outline" onClick={() => selectStatus(ALL)} className="h-10 rounded-lg px-4">
+              <Button variant="outline" onClick={() => updateParams(ALL, "")} className="h-10 rounded-lg px-4">
                 Show all
               </Button>
             </EmptyState>
