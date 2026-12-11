@@ -29,7 +29,7 @@ How to use this file (agents and humans):
 - [x] (human) WildFly 42 installed, JDK 25.
 - [x] Brand guidelines: `branding/BRAND.md`.
 - [x] Agent rules and docs: `AGENTS.md` files, `docs/`.
-- [x] Database: `hired.sql` schema and `sample_data.sql` (demo user + 5 applications), checked on MySQL 8.4.
+- [x] Database: `hired.sql` schema and `sample_data.sql` (demo user + 5 applications); load cleanly in the Docker MySQL 9.7 (`compose.yaml`).
 - [x] Vite dev proxy: `/api` -> WildFly `/hired`, with `cookiePathRewrite`.
 
 ## Known issues
