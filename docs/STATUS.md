@@ -12,14 +12,12 @@ How to use this file (agents and humans):
 
 ## Next, in order
 
-1. (human) WildFly: install the MySQL driver and create the `HiredDS` datasource.
-2. Brand tokens: CSS variables and `@theme` tokens in `src/index.css` per `branding/BRAND.md`; import fonts in `src/main.jsx`.
-3. Backend auth: `User`, `UserDAO`, `AuthService`, `PasswordUtil`, `JsonUtil`, `AuthServlet`, `AuthenticationFilter`, `web.xml` session config.
-4. Frontend auth: `api.js`, `authService.js`, `AuthContext`, `useAuth`, `ProtectedRoute`, layouts, Login, Register, routes.
-5. Backend applications CRUD: `JobApplication`, `JobStatus`, `JobApplicationDAO`, `JobApplicationService`, `JobApplicationServlet`.
-6. Frontend: Dashboard (list, status filter, counts, `StatusBadge`) and `ApplicationForm` (create and edit).
-7. Logo component. Blocked: needs the outlined SVG files in `branding/`.
-8. README: setup and run instructions.
+1. Backend auth: `User`, `UserDAO`, `AuthService`, `PasswordUtil`, `JsonUtil`, `AuthServlet`, `AuthenticationFilter`, `web.xml` session config.
+2. Frontend auth: `api.js`, `authService.js`, `AuthContext`, `useAuth`, `ProtectedRoute`, layouts, Login, Register, routes.
+3. Backend applications CRUD: `JobApplication`, `JobStatus`, `JobApplicationDAO`, `JobApplicationService`, `JobApplicationServlet`.
+4. Frontend: Dashboard (list, status filter, counts, `StatusBadge`) and `ApplicationForm` (create and edit).
+5. Logo component. Blocked: needs the outlined SVG files in `branding/`.
+6. README: setup and run instructions.
 
 ## Done
 
@@ -27,14 +25,16 @@ How to use this file (agents and humans):
 - [x] Frontend scaffold: Vite + React, Tailwind v4, shadcn init (Base UI, `base-vega`), lucide-react, react-router-dom, font packages.
 - [x] Backend `pom.xml`: WAR, Jakarta EE 11 API, wildfly-maven-plugin. `mvn clean package` builds `hired.war`.
 - [x] (human) WildFly 42 installed, JDK 25.
+- [x] (human) WildFly: MySQL driver module `com.mysql` and `HiredDS` datasource; connection test succeeds.
 - [x] Brand guidelines: `branding/BRAND.md`.
 - [x] Agent rules and docs: `AGENTS.md` files, `docs/`.
 - [x] Database: `hired.sql` schema and `sample_data.sql` (demo user + 5 applications); load cleanly in the Docker MySQL 9.7 (`compose.yaml`).
+- [x] Brand tokens: colors, fonts and radius from `BRAND.md` in `src/index.css`; fonts imported in `src/main.jsx`.
 - [x] Vite dev proxy: `/api` -> WildFly `/hired`, with `cookiePathRewrite`.
 
 ## Known issues
 
-- (none)
+- `npm run lint` fails on shadcn's generated `src/components/ui/button.jsx` (`react-refresh/only-export-components`, it exports `buttonVariants`). Build is fine. Fix: ignore that rule for `src/components/ui/` in the ESLint config (needs team OK).
 
 ## Notes
 
