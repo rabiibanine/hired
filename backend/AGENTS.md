@@ -1,0 +1,144 @@
+# backend/AGENTS.md
+
+Applies to everything in `backend/`. The root `AGENTS.md` also applies.
+
+## Commands (run inside backend/)
+
+```bash
+mvn clean package                  # builds target/hired.war
+mvn clean package wildfly:deploy   # builds and deploys (WildFly must be running)
+mvn wildfly:undeploy               # removes the deployment
+```
+
+- Start WildFly: `$WILDFLY_HOME/bin/standalone.sh`
+- Server log: `$WILDFLY_HOME/standalone/log/server.log`
+- Context root: `/hired`. All API servlets are mapped under `/api/*`, so the full base is `http://localhost:8080/hired/api`.
+
+## Versions and namespace
+
+- Compiled for Java release 21, runs on JDK 25.
+- Jakarta EE 11 Web API (`jakarta.platform:jakarta.jakartaee-web-api:11.0.0`, scope `provided`): WildFly supplies it at runtime.
+- Jakarta EE APIs use the `jakarta.*` namespace. Never import `javax.servlet.*`, `javax.json.*` or other `javax.*` EE packages.
+- Exception: `javax.sql.DataSource`, `javax.naming.*` and `javax.crypto.*` are part of the JDK and are correct.
+
+## Architecture
+
+Request flow: `AuthenticationFilter` -> Servlet -> Service -> DAO -> MySQL.
+
+| Package                | Responsibility                                                                                                                   |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `com.hired.controller` | Servlets. Parse the request, call the service, write the JSON response. No SQL, no business rules.                               |
+| `com.hired.service`    | Business rules and validation. No servlet API classes (no `HttpServletRequest`).                                                 |
+| `com.hired.dao`        | JDBC only. One DAO per table, maps rows to and from model objects. No business rules.                                            |
+| `com.hired.model`      | Plain JavaBeans: `User`, `JobApplication`, enum `JobStatus`. Public no-arg constructor, getters and setters (JSON-B needs them). |
+| `com.hired.filter`     | `AuthenticationFilter`.                                                                                                          |
+| `com.hired.util`       | `JsonUtil` (JSON-B helpers), `PasswordUtil` (PBKDF2).                                                                            |
+
+### Wiring (CDI)
+
+DAOs and services are CDI beans annotated `@ApplicationScoped`. Each layer gets the one below it with `@Inject`. Never create services or DAOs with `new`.
+
+```java
+@ApplicationScoped
+public class JobApplicationDAO {
+
+    @Resource(lookup = "java:jboss/datasources/HiredDS")
+    private DataSource dataSource;
+
+    public List<JobApplication> findByUser(long userId) {
+        try (Connection conn = dataSource.getConnection();
+             PreparedStatement ps = conn.prepareStatement(
+                 "SELECT * FROM job_applications WHERE user_id = ?")) {
+            // ...
+        }
+    }
+}
+
+@ApplicationScoped
+public class JobApplicationService {
+
+    @Inject
+    private JobApplicationDAO dao;
+}
+
+@WebServlet("/api/applications/*")
+public class JobApplicationServlet extends HttpServlet {
+
+    @Inject
+    private JobApplicationService service;
+}
+```
+
+- `@ApplicationScoped` makes one shared instance, so beans must not keep per-request or per-user state in fields. Pass the user id as a method parameter.
+- Bean classes need a no-arg constructor (the default one is fine) and must not be `final`.
+- No `beans.xml` is needed: `@ApplicationScoped` is enough for WildFly to discover the bean.
+- Models (`User`, `JobApplication`) are plain objects, not beans.
+- DAOs open one `Connection` per operation with try-with-resources. Never keep a `Connection` in a field. Never use `DriverManager`. Never hardcode database URLs or credentials.
+
+## Servlet conventions
+
+- Register servlets and filters with `@WebServlet` and `@WebFilter`. `web.xml` only holds the session configuration.
+- One servlet per resource. Route on `request.getPathInfo()`: `null` or `/` means the collection, `/{id}` means one item. A non-numeric id returns 404.
+- Implement `doGet`, `doPost`, `doPut`, `doDelete` as needed. Anything else returns 405.
+- Call `request.setCharacterEncoding("UTF-8")` before reading a body. Responses are `application/json;charset=UTF-8`, written through `JsonUtil`.
+- Status codes: 200 OK, 201 Created (body is the created object), 204 No Content (delete, logout), 400 validation error, 401 not logged in, 404 not found or not owned by the user, 405 method not allowed, 409 conflict (email already registered), 500 unexpected error.
+- Error body is always `{"error": "Human-readable message"}`.
+- Catch exceptions in the servlet. Log the details server-side; send the client a generic message for 500. Never send stack traces or SQL errors to the client.
+
+## Authentication
+
+- Session-based (`HttpSession`). No JWT.
+- On successful login or registration: get or create the session, call `request.changeSessionId()` (prevents session fixation), then store the attribute `userId` (`Long`).
+- Logout: `session.invalidate()`, return 204.
+- `AuthenticationFilter` is mapped to `/api/*`. It lets `/api/auth/login` and `/api/auth/register` through; for every other path, a missing session or missing `userId` returns 401 with the JSON error body.
+- Servlets always take the user id from the session. Never trust a user id from the URL, query string or request body.
+- `web.xml` session config: cookie `http-only` true, session timeout 30 minutes.
+
+## Passwords (PasswordUtil)
+
+- Algorithm: `PBKDF2WithHmacSHA256` through `javax.crypto.SecretKeyFactory` (JDK only, no dependency).
+- Per password: a new 16-byte salt from `SecureRandom`, 600,000 iterations, 256-bit derived key.
+- Stored in one column as: `pbkdf2_sha256$600000$<base64 salt>$<base64 hash>`.
+- Verify by recomputing with the stored salt and iteration count, and compare with `MessageDigest.isEqual` (constant time).
+- A failed login always returns the same message, "Invalid email or password", whether or not the email exists.
+- Do not change the algorithm or parameters without a `docs/DECISIONS.md` entry.
+
+## Database
+
+- Schema source of truth: `database/hired.sql`. A schema change updates `hired.sql` and the data model in `docs/API.md` together.
+- Tables: `users`, `job_applications`. Table and column names are snake_case; Java names are camelCase; the DAO maps between them.
+- Every `job_applications` query includes `user_id = ?`, including get, update and delete by id. A row that exists but belongs to someone else is treated as not found (404).
+- `PreparedStatement` with parameters only.
+- Dates: `LocalDate` for `DATE` columns, `LocalDateTime` for timestamps, read with `rs.getObject("column", LocalDate.class)`.
+- Emails are stored trimmed and lowercase.
+
+## JSON (JsonUtil)
+
+- JSON-B (`jakarta.json.bind`), one shared `Jsonb` instance.
+- Helpers: read a request body into a class, write an object with a status code, write an error.
+- Dates serialize as ISO strings (`2026-12-11`).
+- `User.passwordHash` is annotated `@JsonbTransient` so it can never appear in a response.
+
+## Validation (service layer)
+
+| Field                 | Rule                                                                      |
+| --------------------- | ------------------------------------------------------------------------- |
+| `email`               | Required, basic email format, max 255 characters                          |
+| `password`            | Required, at least 8 characters (register only)                           |
+| `fullName`            | Required, max 100 characters                                              |
+| `company`, `position` | Required, trimmed, max 150 characters                                     |
+| `jobUrl`              | Optional, max 500 characters, must start with `http://` or `https://`     |
+| `status`              | One of `APPLIED`, `INTERVIEW`, `OFFER`, `REJECTED`; defaults to `APPLIED` |
+| `appliedDate`         | Optional, ISO date                                                        |
+| `notes`               | Optional, max 5000 characters                                             |
+
+Validation failures throw a dedicated exception that the servlet turns into a 400 with the message.
+
+## Do not
+
+- Use JPA/Hibernate, Spring, JAX-RS, EJB or Lombok.
+- Create services or DAOs with `new` (inject them).
+- Use `DriverManager` or build SQL from strings.
+- Put SQL outside DAOs or business rules inside servlets.
+- Add a Maven dependency without asking.
+- Touch anything under `$WILDFLY_HOME`.

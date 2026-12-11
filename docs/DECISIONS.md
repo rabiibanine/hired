@@ -1,0 +1,23 @@
+# Decisions: Hired
+
+Settled choices and why. Agents: do not propose reversing one of these unless asked. New decision: add one line at the bottom.
+
+| Date       | Decision                                                                                  | Reason                                                                     |
+| ---------- | ----------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| 2026-12-10 | Product name "Hired"; stylized `h!red` only in the logo                                   | Readable and searchable in text; the stylized form is brand artwork        |
+| 2026-12-10 | MVP has two entities: `users` and `job_applications`; company is a text column            | Smallest scope that delivers a working, personalized demo                  |
+| 2026-12-10 | Class name `JobApplication`, not `Application`                                            | Avoids a clash with `jakarta.ws.rs.core.Application` and general ambiguity |
+| 2026-12-10 | All code, database names and JSON fields in English                                       | One language across frontend, backend and API                              |
+| 2026-12-10 | Plain Servlets, not JAX-RS                                                                | Matches the course                                                         |
+| 2026-12-10 | JDBC DAOs, not JPA                                                                        | Matches the course                                                         |
+| 2026-12-10 | Session auth (`HttpSession`), not JWT                                                     | Native to Jakarta EE, no extra dependency                                  |
+| 2026-12-10 | Vite dev proxy, no CORS filter                                                            | Same origin in development, so the session cookie just works               |
+| 2026-12-10 | DataSource configured in WildFly, looked up via JNDI                                      | Container-managed connections, no credentials in code                      |
+| 2026-12-10 | JSON-B for JSON, not Gson                                                                 | Provided by WildFly, no extra dependency                                   |
+| 2026-12-10 | Brand colors coral/charcoal; primary button label is charcoal on coral                    | White on coral fails contrast for normal-size text                         |
+| 2026-12-10 | Fonts self-hosted with `@fontsource-variable`                                             | Faster, works offline during the demo                                      |
+| 2026-12-11 | Tailwind v4, configured in CSS (no `tailwind.config.js`)                                  | Current Tailwind version                                                   |
+| 2026-12-11 | shadcn/ui Base UI variant (default), not Radix                                            | Kept the shadcn default; agents must use `render`, not `asChild`           |
+| 2026-12-11 | WildFly 42 (Jakarta EE 11), Java release 21, run on JDK 25                                | Latest WildFly; JDK 25 is its recommended runtime                          |
+| 2026-12-11 | Passwords: PBKDF2-HMAC-SHA256 from the JDK, 600,000 iterations, random salt               | Standard, no extra dependency                                              |
+| 2026-12-11 | CDI for wiring: DAOs and services are `@ApplicationScoped` beans, injected with `@Inject` | Covered in the course; the idiomatic Jakarta EE way                        |

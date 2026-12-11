@@ -1,0 +1,129 @@
+# API contract: Hired (MVP)
+
+The contract between `frontend/` and `backend/`. Change it here first, then in the code, in the same change.
+
+## Basics
+
+- Base path: `/api`. In development, Vite proxies it to `http://localhost:8080/hired/api`.
+- JSON in and out, UTF-8.
+- Authentication: session cookie set by the backend on login/register. All endpoints except login and register require it.
+- Errors: `{"error": "Human-readable message"}` with the status codes below.
+
+| Code | Meaning                                      |
+| ---- | -------------------------------------------- |
+| 200  | OK                                           |
+| 201  | Created (body is the created object)         |
+| 204  | No content                                   |
+| 400  | Validation error                             |
+| 401  | Not logged in, or wrong credentials on login |
+| 404  | Not found, or not owned by the current user  |
+| 405  | Method not allowed                           |
+| 409  | Conflict (email already registered)          |
+| 500  | Unexpected server error                      |
+
+## Data model
+
+### User
+
+```json
+{
+  "id": 1,
+  "email": "sara@example.com",
+  "fullName": "Sara Alami",
+  "createdAt": "2026-12-11T10:15:00"
+}
+```
+
+The password hash is never included in any response.
+
+### JobApplication
+
+```json
+{
+  "id": 12,
+  "company": "Acme",
+  "position": "Junior Backend Developer",
+  "jobUrl": "https://acme.example/jobs/123",
+  "status": "INTERVIEW",
+  "appliedDate": "2026-12-01",
+  "notes": "Referral from a classmate",
+  "createdAt": "2026-12-01T09:00:00",
+  "updatedAt": "2026-12-05T14:30:00"
+}
+```
+
+`status` is one of `APPLIED`, `INTERVIEW`, `OFFER`, `REJECTED`. `jobUrl`, `appliedDate` and `notes` may be `null`.
+
+### Database mapping
+
+| Table              | Columns                                                                                                                                        |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `users`            | `id`, `email` (unique), `full_name`, `password_hash`, `created_at`                                                                             |
+| `job_applications` | `id`, `user_id` (FK -> users, cascade delete), `company`, `position`, `job_url`, `status`, `applied_date`, `notes`, `created_at`, `updated_at` |
+
+## Auth endpoints
+
+### POST /api/auth/register
+
+Body: `{ "email": "...", "password": "...", "fullName": "..." }`
+Creates the user and logs them in. Response: `201` with User. Errors: `400`, `409`.
+
+### POST /api/auth/login
+
+Body: `{ "email": "...", "password": "..." }`
+Response: `200` with User. Errors: `400`, `401` ("Invalid email or password").
+
+### POST /api/auth/logout
+
+Ends the session. Response: `204`.
+
+### GET /api/auth/me
+
+Response: `200` with the current User, or `401`.
+
+## Application endpoints (login required)
+
+All of these only ever see the current user's applications.
+
+### GET /api/applications
+
+Optional query: `?status=INTERVIEW`.
+Response: `200` with an array of JobApplication, newest `appliedDate` first (then newest `createdAt`). Error: `400` for an unknown status.
+
+### GET /api/applications/{id}
+
+Response: `200` with JobApplication. Error: `404`.
+
+### POST /api/applications
+
+Body:
+
+```json
+{
+  "company": "Acme",
+  "position": "Junior Backend Developer",
+  "jobUrl": "https://acme.example/jobs/123",
+  "status": "APPLIED",
+  "appliedDate": "2026-12-01",
+  "notes": ""
+}
+```
+
+`company` and `position` are required; `status` defaults to `APPLIED`.
+Response: `201` with the created JobApplication. Error: `400`.
+
+### PUT /api/applications/{id}
+
+Full replacement, same body as POST. Response: `200` with the updated JobApplication. Errors: `400`, `404`.
+
+### DELETE /api/applications/{id}
+
+Response: `204`. Error: `404`.
+
+## Not in the MVP
+
+- Dashboard counts per status are computed in the frontend from `GET /api/applications`. There is no stats endpoint.
+
+## Changelog
+
+- 2026-12-11: initial MVP contract.
