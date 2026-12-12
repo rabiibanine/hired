@@ -200,8 +200,8 @@ Errors: `400` when `applicationId` is not a positive whole number; `404` when th
 
 ## AI import endpoints (login required)
 
-Both call Google Gemini on the server (key in `.env`: `GEMINI_API_KEY`, model `GEMINI_MODEL`). They only return a suggestion: nothing is saved, and the pasted text or image is not stored or logged. The model's answer is checked with the same rules as manual input; invalid values come back as `null`.
-Shared errors: `400` invalid input, `502` Google failed or hit the free usage limit (message is shown to the user), `503` no API key on the server ("AI import is not configured on this server").
+They call the AI provider chosen in `.env` on the server: Google Gemini or OpenRouter (`AI_PROVIDER`), optionally with the other one as fallback (`AI_FALLBACK`); keys and models are in `.env` too (see `.env.example`). Which provider answered does not change the request or response. They only return a suggestion: nothing is saved, and the pasted text or image is not stored or logged. The model's answer is checked with the same rules as manual input; invalid values come back as `null`.
+Shared errors: `400` invalid input, `502` the AI provider failed or hit its free usage limit (after the fallback, if one is set) (message is shown to the user), `503` no API key on the server ("AI import is not configured on this server").
 
 ### POST /api/ai/parse-posting
 

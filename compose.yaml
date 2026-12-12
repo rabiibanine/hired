@@ -44,9 +44,14 @@ services:
       MYSQL_DATABASE: ${MYSQL_DATABASE}
       MYSQL_USER: ${MYSQL_USER}
       MYSQL_PASSWORD: ${MYSQL_PASSWORD}
-      # Read by the AI import feature. The ":-" default keeps compose quiet when .env has no key.
+      # Read by the AI features (see .env.example). The ":-" defaults keep compose quiet when .env leaves them out.
+      AI_PROVIDER: ${AI_PROVIDER:-gemini}
+      AI_FALLBACK: ${AI_FALLBACK:-}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.8-flash}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      OPENROUTER_MODEL: ${OPENROUTER_MODEL:-}
+      OPENROUTER_BASE_URL: ${OPENROUTER_BASE_URL:-}
       TZ: UTC
     ports:
       # Only reachable from this machine. The Vite dev server proxies /api here.

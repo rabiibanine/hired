@@ -2,6 +2,7 @@ package com.hired.service;
 
 import com.hired.util.JsonUtil;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.inject.Typed;
 import jakarta.json.bind.JsonbException;
 import java.io.IOException;
 import java.net.URI;
@@ -22,7 +23,10 @@ import java.util.logging.Logger;
  * Pasted text and images are never logged.
  */
 @ApplicationScoped
-public class GeminiClient {
+// Typed: this bean is only injectable as GeminiClient. The AiClient that AiService gets comes from
+// AiClientProducer, which picks the provider; without this, CDI would find two AiClient beans.
+@Typed(GeminiClient.class)
+public class GeminiClient implements AiClient {
 
     private static final Logger LOGGER = Logger.getLogger(GeminiClient.class.getName());
 
@@ -34,10 +38,7 @@ public class GeminiClient {
         .connectTimeout(Duration.ofSeconds(10))
         .build();
 
-    /**
-     * Asks the model to answer with JSON that matches the given schema (Gemini's OpenAPI-style schema format).
-     * The image is optional: pass null for both imageBase64 and mimeType to send only text.
-     */
+    @Override
     public Map<String, Object> generateJson(String prompt, String imageBase64, String mimeType,
                                             Map<String, Object> schema) {
         String apiKey = System.getenv("GEMINI_API_KEY");
