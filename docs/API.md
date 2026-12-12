@@ -171,6 +171,16 @@ Restores an archived application (`archivedAt` back to `null`). Response: `200` 
 
 Archived applications are still returned by `GET /api/applications`; the frontend hides them from the dashboard list, Needs attention and Upcoming, and keeps them in Insights.
 
+### GET /api/applications/export.csv
+
+All the user's applications, archived ones included, as a CSV file (`text/csv; charset=UTF-8`, `Content-Disposition: attachment; filename="hired-applications.csv"`). Not JSON; the frontend opens it as a plain download link.
+
+- UTF-8 with a byte order mark (so Excel shows accents), comma separated, CRLF line endings, fields with commas, quotes or line breaks in double quotes.
+- Columns: Company, Position, Status, Applied date, Next interview (`YYYY-MM-DD HH:mm`), Follow up on, Job link, Notes, Archived on, Added on. Empty cells for missing values.
+- A cell starting with `=`, `+`, `-` or `@` gets a leading `'` so spreadsheet apps do not run it as a formula.
+
+Errors: `401`, `405` for other methods.
+
 ## Status history endpoint (login required)
 
 The backend writes an event whenever an application is created and whenever its status changes, in the same transaction as the application. Editing other fields writes nothing. There is no endpoint to create, change or delete events; deleting an application deletes its events.
@@ -241,5 +251,6 @@ Errors: `404` when the application does not exist or belongs to another user; `4
 - 2026-12-11: `interviewAt` and `followUpDate` on JobApplication; `GET /api/applications/{id}/interview.ics`.
 - 2026-12-13: `POST /api/ai/parse-posting` and `POST /api/ai/suggest-status`.
 - 2026-12-13: status history: `application_events` table, `GET /api/events`, `statusChangedAt` on JobApplication.
+- 2026-12-13: `GET /api/applications/export.csv`.
 - 2026-12-13: `PUT /api/auth/password` and `DELETE /api/auth/me`.
 - 2026-12-13: archiving: `archivedAt` on JobApplication, `POST` and `DELETE /api/applications/{id}/archive`.

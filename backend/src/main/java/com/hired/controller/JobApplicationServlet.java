@@ -4,6 +4,7 @@ import com.hired.model.JobApplication;
 import com.hired.service.JobApplicationService;
 import com.hired.service.ValidationException;
 import com.hired.util.CalendarUtil;
+import com.hired.util.CsvUtil;
 import com.hired.util.JsonUtil;
 import jakarta.inject.Inject;
 import jakarta.json.bind.JsonbException;
@@ -23,7 +24,8 @@ import java.util.logging.Logger;
 /**
  * GET and POST /api/applications, GET, PUT and DELETE /api/applications/{id},
  * GET /api/applications/{id}/interview.ics (calendar file for the interview),
- * POST and DELETE /api/applications/{id}/archive (archive and restore).
+ * POST and DELETE /api/applications/{id}/archive (archive and restore),
+ * GET /api/applications/export.csv (all the user's applications as a spreadsheet file).
  * AuthenticationFilter guarantees a session with a userId, and the user id always comes from that session.
  */
 @WebServlet("/api/applications/*")
@@ -39,6 +41,9 @@ public class JobApplicationServlet extends HttpServlet {
 
     // Added after an id to download that application's interview as a calendar file.
     private static final String CALENDAR_SUFFIX = "/interview.ics";
+
+    // The export is a fixed path next to the collection, not an id.
+    private static final String EXPORT_PATH = "/export.csv";
 
     // Added after an id to archive (POST) or restore (DELETE) that application.
     private static final String ARCHIVE_SUFFIX = "/archive";
@@ -82,6 +87,10 @@ public class JobApplicationServlet extends HttpServlet {
     private void handle(HttpServletRequest request, HttpServletResponse response, String method)
             throws IOException {
         String path = request.getPathInfo();
+        if (EXPORT_PATH.equals(path)) {
+            exportCsv(request, response, method);
+            return;
+        }
         String suffix = null;
         if (path != null && path.endsWith(CALENDAR_SUFFIX)) {
             suffix = CALENDAR_SUFFIX;
@@ -165,6 +174,25 @@ public class JobApplicationServlet extends HttpServlet {
             return;
         }
         response.setStatus(204);
+    }
+
+    private void exportCsv(HttpServletRequest request, HttpServletResponse response, String method)
+            throws IOException {
+        if (!"GET".equals(method)) {
+            JsonUtil.writeError(response, 405, "Method not allowed");
+            return;
+        }
+        try {
+            // Every application, archived ones included: the export is the user's full copy of their data.
+            String csv = CsvUtil.applications(service.list(userId(request), null));
+            response.setStatus(200);
+            response.setContentType("text/csv;charset=UTF-8");
+            response.setHeader("Content-Disposition", "attachment; filename=\"hired-applications.csv\"");
+            response.getWriter().write(csv);
+        } catch (Exception e) {
+            LOGGER.log(Level.SEVERE, "GET /api/applications/export.csv failed", e);
+            JsonUtil.writeError(response, 500, "Something went wrong. Please try again.");
+        }
     }
 
     // Archiving has its own path instead of a field in PUT: PUT replaces every field, so the edit form
