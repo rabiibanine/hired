@@ -12,11 +12,11 @@ How to use this file (agents and humans):
 
 ## Next, in order
 
-1. Arc 2, PR 2: Insights page (number tiles, status pipeline, applications per week), computed in the frontend; add it to `BottomNav`.
-2. Arc 3: AI import (paste a posting or screenshot to prefill the form; paste an email to suggest a status).
+1. Arc 3: AI import (paste a posting or screenshot to prefill the form; paste an email to suggest a status).
 
 ## Done
 
+- [x] Arc 2, PR 2: Insights page (`/insights`: number tiles, by-status bars, applications per week for 8 weeks), computed in the frontend; `BottomNav` is a pill of links (Applications, Upcoming, Insights) with + Add as a separate floating coral circle.
 - [x] Arc 2, PR 1: white raised top bar with account menu (`DropdownMenu`), floating `BottomNav` (Applications, + Add, Upcoming; equal-width links), Upcoming page (`/upcoming`, grouped Overdue/Today/Tomorrow/This week/Later), shared `AddToCalendarLink`, "See all upcoming" in Needs attention.
 - [x] Arc 1 frontend: interview and follow-up fields in `ApplicationForm`, dates and "Add to calendar" on `ApplicationCard`, `NeedsAttention` on the dashboard (interviews within 7 days, due follow-ups, no reply for 14+ days), search in `?q=`, date helpers in `src/lib/dates.js`.
 - [x] Arc 1 backend: `interview_at` and `follow_up_date` (schema, API, validation), relative dates in the sample data, `GET /api/applications/{id}/interview.ics` (`CalendarUtil` + JUnit test).
@@ -54,4 +54,3 @@ How to use this file (agents and humans):
 - 2026-12-11: README steps tested on a fresh clone with `.env.example`: compose build and start, npm install, dev server, demo login.
 - 2026-12-11: arc 1 backend tested with curl (new fields, validation, .ics format and errors, other user gets 404). Schema changed: run `docker compose down -v` once to recreate the database.
 - 2026-12-11: arc 1 frontend clicked through in the browser by the team: Needs attention, card dates, calendar download, edit keeps dates, search with filters, narrow layout.
-- 2026-12-12: arc 2 PR 1 checked in the browser by the team: top bar, account menu, floating nav (+ in the middle, equal-width links, soft shadow), Upcoming page, no sideways shift between pages.

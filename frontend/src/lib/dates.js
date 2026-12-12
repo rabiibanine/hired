@@ -57,3 +57,23 @@ export function formatTime(isoDateTime) {
 export function formatDay(isoDate) {
   return parseDate(isoDate).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
 }
+
+// Monday of the week that contains the given date, as YYYY-MM-DD.
+export function startOfWeek(isoDate) {
+  const date = parseDate(isoDate);
+  const daysSinceMonday = (date.getDay() + 6) % 7; // getDay(): Sunday 0 ... Saturday 6
+  date.setDate(date.getDate() - daysSinceMonday);
+  return date.toLocaleDateString("en-CA");
+}
+
+// "2026-12-07" plus 7 days -> "2026-12-14"
+export function addDays(isoDate, days) {
+  const date = parseDate(isoDate);
+  date.setDate(date.getDate() + days);
+  return date.toLocaleDateString("en-CA");
+}
+
+// "2026-12-07" -> "Dec 7"
+export function formatShortDate(isoDate) {
+  return parseDate(isoDate).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+}
