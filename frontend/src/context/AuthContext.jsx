@@ -37,8 +37,14 @@ export function AuthProvider({ children }) {
     setUser(null);
   }
 
+  // Throws (wrong password, network) without logging out, so the page can show the message.
+  async function deleteAccount(password) {
+    await authService.deleteAccount(password);
+    setUser(null);
+  }
+
   return (
-    <AuthContext.Provider value={{ user, loading, login, register, logout }}>
+    <AuthContext.Provider value={{ user, loading, login, register, logout, deleteAccount }}>
       {children}
     </AuthContext.Provider>
   );

@@ -94,6 +94,8 @@ public class JobApplicationServlet extends HttpServlet {
 - Session-based (`HttpSession`). No JWT.
 - On successful login or registration: get or create the session, call `request.changeSessionId()` (prevents session fixation), then store the attribute `userId` (`Long`).
 - Logout: `session.invalidate()`, return 204.
+- Change password (`PUT /api/auth/password`): verify the current password, store a new PBKDF2 hash, then `request.changeSessionId()`.
+- Delete account (`DELETE /api/auth/me`): verify the password, delete the user (foreign keys cascade to applications and events), `session.invalidate()`.
 - `AuthenticationFilter` is mapped to `/api/*`. It lets `/api/auth/login` and `/api/auth/register` through; for every other path, a missing session or missing `userId` returns 401 with the JSON error body.
 - Servlets always take the user id from the session. Never trust a user id from the URL, query string or request body.
 - `web.xml` session config: cookie `http-only` true, session timeout 30 minutes.

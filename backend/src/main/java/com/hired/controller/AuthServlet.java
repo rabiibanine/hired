@@ -19,7 +19,8 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 
 /**
- * POST /api/auth/register, POST /api/auth/login, POST /api/auth/logout, GET /api/auth/me.
+ * POST /api/auth/register, POST /api/auth/login, POST /api/auth/logout, GET /api/auth/me,
+ * PUT /api/auth/password (change password), DELETE /api/auth/me (delete the account).
  * AuthenticationFilter lets login and register through; every other path here has a logged-in session.
  */
 @WebServlet("/api/auth/*")
@@ -35,7 +36,7 @@ public class AuthServlet extends HttpServlet {
     protected void service(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
         String method = request.getMethod();
-        if ("GET".equals(method) || "POST".equals(method)) {
+        if ("GET".equals(method) || "POST".equals(method) || "PUT".equals(method) || "DELETE".equals(method)) {
             super.service(request, response);
         } else {
             JsonUtil.writeError(response, 405, "Method not allowed");
@@ -48,7 +49,7 @@ public class AuthServlet extends HttpServlet {
         try {
             if ("/me".equals(path)) {
                 me(request, response);
-            } else if ("/register".equals(path) || "/login".equals(path) || "/logout".equals(path)) {
+            } else if (isKnownPath(path)) {
                 JsonUtil.writeError(response, 405, "Method not allowed");
             } else {
                 JsonUtil.writeError(response, 404, "Not found");
@@ -69,7 +70,7 @@ public class AuthServlet extends HttpServlet {
                 login(request, response);
             } else if ("/logout".equals(path)) {
                 logout(request, response);
-            } else if ("/me".equals(path)) {
+            } else if (isKnownPath(path)) {
                 JsonUtil.writeError(response, 405, "Method not allowed");
             } else {
                 JsonUtil.writeError(response, 404, "Not found");
@@ -84,6 +85,71 @@ public class AuthServlet extends HttpServlet {
             LOGGER.log(Level.SEVERE, "POST /api/auth" + path + " failed", e);
             JsonUtil.writeError(response, 500, "Something went wrong. Please try again.");
         }
+    }
+
+    @Override
+    protected void doPut(HttpServletRequest request, HttpServletResponse response) throws IOException {
+        handleAccountChange(request, response, "PUT", "/password");
+    }
+
+    @Override
+    protected void doDelete(HttpServletRequest request, HttpServletResponse response) throws IOException {
+        handleAccountChange(request, response, "DELETE", "/me");
+    }
+
+    // PUT /password and DELETE /me: the only path each method accepts, with the same error handling as POST.
+    private void handleAccountChange(HttpServletRequest request, HttpServletResponse response, String method,
+                                     String acceptedPath) throws IOException {
+        String path = request.getPathInfo();
+        try {
+            if (!acceptedPath.equals(path)) {
+                JsonUtil.writeError(response, isKnownPath(path) ? 405 : 404,
+                    isKnownPath(path) ? "Method not allowed" : "Not found");
+            } else if ("PUT".equals(method)) {
+                changePassword(request, response);
+            } else {
+                deleteAccount(request, response);
+            }
+        } catch (JsonbException e) {
+            JsonUtil.writeError(response, 400, "Request body must be a valid JSON object");
+        } catch (ValidationException e) {
+            JsonUtil.writeError(response, 400, e.getMessage());
+        } catch (Exception e) {
+            LOGGER.log(Level.SEVERE, method + " /api/auth" + path + " failed", e);
+            JsonUtil.writeError(response, 500, "Something went wrong. Please try again.");
+        }
+    }
+
+    private void changePassword(HttpServletRequest request, HttpServletResponse response) throws Exception {
+        Map<String, Object> body = readBody(request);
+        HttpSession session = request.getSession(false);
+        if (!authService.changePassword((Long) session.getAttribute("userId"),
+                getString(body, "currentPassword"), getString(body, "newPassword"))) {
+            session.invalidate();
+            JsonUtil.writeError(response, 401, "Not logged in");
+            return;
+        }
+        // A new session id: a copy of the old session cookie stops working after the password change.
+        request.changeSessionId();
+        response.setStatus(204);
+    }
+
+    private void deleteAccount(HttpServletRequest request, HttpServletResponse response) throws Exception {
+        Map<String, Object> body = readBody(request);
+        HttpSession session = request.getSession(false);
+        boolean deleted = authService.deleteAccount((Long) session.getAttribute("userId"), getString(body, "password"));
+        // Deleted now or already gone: either way this session belongs to no account any more.
+        session.invalidate();
+        if (!deleted) {
+            JsonUtil.writeError(response, 401, "Not logged in");
+            return;
+        }
+        response.setStatus(204);
+    }
+
+    private boolean isKnownPath(String path) {
+        return "/register".equals(path) || "/login".equals(path) || "/logout".equals(path)
+            || "/me".equals(path) || "/password".equals(path);
     }
 
     private void register(HttpServletRequest request, HttpServletResponse response) throws Exception {

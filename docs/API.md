@@ -94,6 +94,27 @@ Ends the session. Response: `204`.
 
 Response: `200` with the current User, or `401`.
 
+### PUT /api/auth/password
+
+Login required. Changes the password.
+
+```json
+{ "currentPassword": "old-password", "newPassword": "new-password" }
+```
+
+Response: `204`, and the session gets a new id (the old session cookie stops working).
+Errors: `400` "Current password is required", "Current password is incorrect", "New password must be at least 8 characters" or "New password must be different from the current one".
+
+### DELETE /api/auth/me
+
+Login required. Deletes the account with all its applications and their history (database cascades), then ends the session.
+
+```json
+{ "password": "current-password" }
+```
+
+Response: `204`. Errors: `400` "Password is required" or "Password is incorrect".
+
 ## Application endpoints (login required)
 
 All of these only ever see the current user's applications.
@@ -220,4 +241,5 @@ Errors: `404` when the application does not exist or belongs to another user; `4
 - 2026-12-11: `interviewAt` and `followUpDate` on JobApplication; `GET /api/applications/{id}/interview.ics`.
 - 2026-12-13: `POST /api/ai/parse-posting` and `POST /api/ai/suggest-status`.
 - 2026-12-13: status history: `application_events` table, `GET /api/events`, `statusChangedAt` on JobApplication.
+- 2026-12-13: `PUT /api/auth/password` and `DELETE /api/auth/me`.
 - 2026-12-13: archiving: `archivedAt` on JobApplication, `POST` and `DELETE /api/applications/{id}/archive`.
