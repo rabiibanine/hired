@@ -263,6 +263,23 @@ Response `200`, always with all four fields:
 
 Nothing is saved. Errors: the same as `parse-posting`.
 
+### POST /api/ai/draft-follow-up
+
+Writes a short follow-up email for one of the user's applications. The purpose follows its status: APPLIED asks about the application, INTERVIEW confirms or thanks and asks about next steps, OFFER asks about the offer without accepting, REJECTED asks for feedback. The prompt gets the application's facts, its notes and the user's full name.
+
+```json
+{ "applicationId": 1, "today": "2026-12-12" }
+```
+
+Response `200`. Nothing is sent or saved; the user edits, copies or opens it in their email app.
+
+```json
+{ "subject": "Junior Backend Developer Application - Demo User",
+  "body": "Dear Acme Hiring Team,\n\nI am writing to follow up on my application..." }
+```
+
+Errors: `404` when the application does not exist or belongs to another user; `400` for an `applicationId` that is not a positive whole number.
+
 ## Not in the MVP
 
 - Dashboard counts per status, the "Needs attention" list and search are computed in the frontend from `GET /api/applications`. There is no stats or search endpoint.
@@ -273,6 +290,7 @@ Nothing is saved. Errors: the same as `parse-posting`.
 - 2026-12-11: `interviewAt` and `followUpDate` on JobApplication; `GET /api/applications/{id}/interview.ics`.
 - 2026-12-13: `POST /api/ai/parse-posting` and `POST /api/ai/suggest-status`.
 - 2026-12-13: status history: `application_events` table, `GET /api/events`, `statusChangedAt` on JobApplication.
+- 2026-12-13: `POST /api/ai/draft-follow-up`.
 - 2026-12-13: `POST /api/ai/classify` (smart paste).
 - 2026-12-13: `GET /api/applications/export.csv`.
 - 2026-12-13: `PUT /api/auth/password` and `DELETE /api/auth/me`.

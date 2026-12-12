@@ -22,6 +22,7 @@ It is a university Java Enterprise Edition course project.
 - **Next steps:** one interview date and time and one follow-up date per application. The interview downloads as a calendar file (.ics). The **Upcoming** page lists what is coming: overdue, today, tomorrow, this week, later.
 - **Insights:** totals, the interview rate, the median time to a first answer, applications by status and per week.
 - **AI import (Google Gemini or OpenRouter, optional):** paste a job posting or a screenshot to prefill the new application form, or paste an email on the edit form to get a suggested status, interview time or follow-up date. Only suggestions: nothing is saved until you click Save.
+- **Follow-up email (same AI, optional):** on an application's page, let AI write a short follow-up that fits its status (checking in, after an interview, about an offer, asking for feedback). Edit it, then copy it or open it in your email app; Hired sends nothing.
 - **Smart paste (same AI, optional):** press Ctrl+V on any page (outside a text field) with a job posting or an email, or drop a screenshot on the page. A panel shows what it found: a posting opens the new application form filled in (pick one when a screenshot shows several jobs), an email about one of your applications offers its status change, saved only when you click Apply.
 
 ## Tech stack
@@ -132,6 +133,7 @@ All endpoints are under `http://localhost:8080/hired/api` and send and receive J
 | POST   | `/ai/parse-posting`                | Read a job posting (text or image) into a draft application       |
 | POST   | `/ai/suggest-status`               | Suggest status and date changes from an email                     |
 | POST   | `/ai/classify`                     | Smart paste: is it a job posting, an application email, or neither |
+| POST   | `/ai/draft-follow-up`              | Write a follow-up email for one application                       |
 
 ## Troubleshooting
 

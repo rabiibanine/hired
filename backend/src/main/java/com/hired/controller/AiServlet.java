@@ -1,5 +1,6 @@
 package com.hired.controller;
 
+import com.hired.model.FollowUpDraft;
 import com.hired.model.StatusSuggestion;
 import com.hired.service.AiService;
 import com.hired.service.AiUnavailableException;
@@ -21,7 +22,8 @@ import java.util.logging.Logger;
 /**
  * POST /api/ai/parse-posting (job posting text or screenshot -> draft application) and
  * POST /api/ai/suggest-status (email about an application -> suggested status change) and
- * POST /api/ai/classify (smart paste: works out whether text or a screenshot is a posting or an email).
+ * POST /api/ai/classify (smart paste: works out whether text or a screenshot is a posting or an email) and
+ * POST /api/ai/draft-follow-up (a follow-up email for one application).
  * Both only return a suggestion; nothing is saved. AuthenticationFilter guarantees a logged-in user.
  */
 @WebServlet("/api/ai/*")
@@ -39,7 +41,7 @@ public class AiServlet extends HttpServlet {
         if ("POST".equals(request.getMethod())) {
             super.service(request, response);
         } else if ("/parse-posting".equals(request.getPathInfo()) || "/suggest-status".equals(request.getPathInfo())
-                || "/classify".equals(request.getPathInfo())) {
+                || "/classify".equals(request.getPathInfo()) || "/draft-follow-up".equals(request.getPathInfo())) {
             JsonUtil.writeError(response, 405, "Method not allowed");
         } else {
             JsonUtil.writeError(response, 404, "Not found");
@@ -56,6 +58,8 @@ public class AiServlet extends HttpServlet {
                 suggestStatus(request, response);
             } else if ("/classify".equals(path)) {
                 classify(request, response);
+            } else if ("/draft-follow-up".equals(path)) {
+                draftFollowUp(request, response);
             } else {
                 JsonUtil.writeError(response, 404, "Not found");
             }
@@ -95,6 +99,18 @@ public class AiServlet extends HttpServlet {
         Map<String, Object> body = readBody(request);
         JsonUtil.write(response, 200, service.classify(userId(request), getString(body, "text"),
             getString(body, "imageBase64"), getString(body, "mimeType"), getString(body, "today")));
+    }
+
+    private void draftFollowUp(HttpServletRequest request, HttpServletResponse response) throws Exception {
+        Map<String, Object> body = readBody(request);
+        FollowUpDraft draft = service.draftFollowUp(userId(request), getId(body, "applicationId"),
+            getString(body, "today"));
+        if (draft == null) {
+            // Same answer for "does not exist" and "belongs to someone else".
+            JsonUtil.writeError(response, 404, "Application not found");
+            return;
+        }
+        JsonUtil.write(response, 200, draft);
     }
 
     // The filter has already checked that the session and userId exist.

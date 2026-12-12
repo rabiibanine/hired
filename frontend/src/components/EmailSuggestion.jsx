@@ -1,6 +1,7 @@
 import { Check, CircleAlert, LoaderCircle, Mail, Sparkles } from "lucide-react";
 import { useState } from "react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import AiNotice from "@/components/AiNotice";
 import CollapsibleCard from "@/components/CollapsibleCard";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -145,10 +146,7 @@ export default function EmailSuggestion({ applicationId, form, onApply }) {
           </>
         )}
 
-        <p className="text-xs text-text-subtle">
-          Sent to Google Gemini. Its free tier may use what you send to improve Google products, so remove
-          private details first.
-        </p>
+        <AiNotice>, so remove private details first.</AiNotice>
     </CollapsibleCard>
   );
 }
