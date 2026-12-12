@@ -29,6 +29,16 @@ public final class JsonUtil {
         response.getWriter().write(JSONB.toJson(body));
     }
 
+    /** Object to a JSON string, for calls to other services. */
+    public static String toJson(Object value) {
+        return JSONB.toJson(value);
+    }
+
+    /** JSON string to an object. Throws jakarta.json.bind.JsonbException when the text is not valid JSON. */
+    public static <T> T fromJson(String json, Class<T> type) {
+        return JSONB.fromJson(json, type);
+    }
+
     public static void writeError(HttpServletResponse response, int status, String message) throws IOException {
         write(response, status, Map.of("error", message));
     }

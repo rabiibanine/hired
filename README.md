@@ -38,7 +38,7 @@ Run these from the repository root unless a step says otherwise.
    cp .env.example .env
    ```
 
-   Then open `.env` and change both passwords.
+   Then open `.env` and change both passwords. For AI import, also paste a free Google AI Studio key into `GEMINI_API_KEY` (optional: without it, everything else works).
 
 2. **Start the database and the backend.** The first run downloads the images and builds the backend, which takes a few minutes. Later runs are much faster.
 

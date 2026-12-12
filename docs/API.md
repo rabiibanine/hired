@@ -131,6 +131,49 @@ Response: `204`. Error: `404`.
 Downloads the interview as an iCalendar file (`text/calendar`, `Content-Disposition: attachment`): a 1-hour event in floating local time, titled "Interview: {position} at {company}", with the job link in the description.
 Errors: `404` when the application does not exist, belongs to another user, or has no `interviewAt`.
 
+## AI import endpoints (login required)
+
+Both call Google Gemini on the server (key in `.env`: `GEMINI_API_KEY`, model `GEMINI_MODEL`). They only return a suggestion: nothing is saved, and the pasted text or image is not stored or logged. The model's answer is checked with the same rules as manual input; invalid values come back as `null`.
+Shared errors: `400` invalid input, `502` Google failed or hit the free usage limit (message is shown to the user), `503` no API key on the server ("AI import is not configured on this server").
+
+### POST /api/ai/parse-posting
+
+Reads a job posting into a draft for the create form. Send exactly one of `text` or `imageBase64`.
+
+```json
+{ "text": "Globex is hiring a Backend Engineer...", "today": "2026-12-12" }
+{ "imageBase64": "iVBORw0KGgo...", "mimeType": "image/png", "today": "2026-12-12" }
+```
+
+- `text`: at most 20,000 characters. `imageBase64`: plain Base64 (no `data:` prefix), at most about 4 MB; `mimeType` is `image/png`, `image/jpeg` or `image/webp`.
+- `today` (optional): the user's local date, so "applied yesterday" resolves correctly. Defaults to the server date.
+
+Response `200`, every field may be `null`:
+
+```json
+{ "company": "Globex Corporation", "position": "Backend Engineer", "jobUrl": "https://globex.example/careers/2",
+  "appliedDate": "2026-12-11", "notes": "Remote, 25-30k MAD/month, apply before Jan 15" }
+```
+
+Error: `400` "Could not find a job posting in this input" when neither company nor position was found.
+
+### POST /api/ai/suggest-status
+
+Reads an email about one application and suggests changes for the edit form.
+
+```json
+{ "applicationId": 3, "text": "We would like to invite you to an interview on Dec 17 at 2:30 PM...", "today": "2026-12-12" }
+```
+
+Response `200`. A `null` field means "no change suggested"; `reason` is one sentence for the user:
+
+```json
+{ "status": "INTERVIEW", "interviewAt": "2026-12-17T14:30:00", "followUpDate": "2026-12-14",
+  "reason": "You received an invitation to a technical interview on December 17." }
+```
+
+Errors: `404` when the application does not exist or belongs to another user; `400` for a missing text or an `applicationId` that is not a positive whole number.
+
 ## Not in the MVP
 
 - Dashboard counts per status, the "Needs attention" list and search are computed in the frontend from `GET /api/applications`. There is no stats or search endpoint.
@@ -139,3 +182,4 @@ Errors: `404` when the application does not exist, belongs to another user, or h
 
 - 2026-12-11: initial MVP contract.
 - 2026-12-11: `interviewAt` and `followUpDate` on JobApplication; `GET /api/applications/{id}/interview.ics`.
+- 2026-12-13: `POST /api/ai/parse-posting` and `POST /api/ai/suggest-status`.
