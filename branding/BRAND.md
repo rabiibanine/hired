@@ -159,10 +159,12 @@ Rules:
 ### 5.1 App frame (logged-in pages)
 
 - **Top bar:** `surface` white with `shadow-sm`, sticky at the top, so it sits above the off-white page; the full wordmark on the left, the account menu (initial avatar, name, "Log out") on the right. It holds no page links.
-- **Floating bottom navigation** (`BottomNav`): a `nav-bg` pill, centered, floating above the page (`bottom` 16px or the phone's safe area, whichever is larger), 1px `nav-hover-bg` border and a soft `shadow-lg` tinted charcoal at 20% opacity. This is the one exception to the `shadow-sm` limit, because the pill floats over the page.
+- **Floating bottom navigation** (`BottomNav`): a `nav-bg` pill plus a separate coral + circle, centered together, floating above the page (`bottom` 16px or the phone's safe area, whichever is larger), 1px `nav-hover-bg` border and a soft `shadow-lg` tinted charcoal at 20% opacity. This is the one exception to the `shadow-sm` limit, because the pill floats over the page.
   - Destinations show a 20px icon with a visible label; inactive items use `nav-text-muted`, the active one `nav-text` with a coral icon and a 3px coral bar.
-  - Every page link has the same fixed width (88px). "Add application" is a round coral button with a charcoal `+` in the middle, between the page links: the only coral fill in the bar.
+  - The pill holds only the page links (Applications, Upcoming, Insights), each with the same fixed width (80px).
+  - "Add application" floats on its own to the right of the pill, 8px apart: a coral circle, exactly as tall as the pill (both have an explicit 70px height so they match in every browser), a charcoal `+`, and the same soft shadow. It is the only coral fill in the navigation, and new links never move it.
   - Pages leave 128px of bottom padding so the pill never covers content.
+- **Charts (Insights):** plain HTML bars, no chart library. Bars are `charcoal` on a `surface-muted` track; only the current week is coral. Status rows are identified by their `StatusBadge`, never by bar color. Numbers use `font-accent`.
 - **Scrollbar:** `html` has `scrollbar-gutter: stable`, so pages do not shift sideways between long and short pages.
 
 ---
