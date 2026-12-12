@@ -58,6 +58,28 @@ public class UserDAO {
         return findById(id);
     }
 
+    /** Returns false when the user no longer exists. */
+    public boolean updatePasswordHash(long id, String passwordHash) throws SQLException {
+        try (Connection conn = dataSource.getConnection();
+             PreparedStatement ps = conn.prepareStatement("UPDATE users SET password_hash = ? WHERE id = ?")) {
+            ps.setString(1, passwordHash);
+            ps.setLong(2, id);
+            return ps.executeUpdate() > 0;
+        }
+    }
+
+    /**
+     * Deletes the user. The foreign keys cascade, so MySQL also deletes their applications and those
+     * applications' status history in the same statement. Returns false when the user no longer exists.
+     */
+    public boolean delete(long id) throws SQLException {
+        try (Connection conn = dataSource.getConnection();
+             PreparedStatement ps = conn.prepareStatement("DELETE FROM users WHERE id = ?")) {
+            ps.setLong(1, id);
+            return ps.executeUpdate() > 0;
+        }
+    }
+
     private User mapRow(ResultSet rs) throws SQLException {
         User user = new User();
         user.setId(rs.getLong("id"));

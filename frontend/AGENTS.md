@@ -65,7 +65,7 @@ src/
                    ProtectedRoute, Logo, AiImport, EmailSuggestion, CollapsibleCard,
                    DeleteApplicationButton
   components/ui/   shadcn components (generated)
-  pages/           Login, Register, Dashboard, ApplicationDetail, ApplicationForm, Upcoming, Insights
+  pages/           Login, Register, Account, Dashboard, ApplicationDetail, ApplicationForm, Upcoming, Insights
   layouts/         MainLayout (logged-in pages), AuthLayout (login/register)
   services/        api.js (fetch wrapper), authService.js, applicationService.js, aiService.js,
                    eventService.js
@@ -90,6 +90,7 @@ New files go into the matching folder. Ask before adding a new top-level folder 
 | `/applications/:id/edit` | ApplicationForm (edit)   | Logged in                                      |
 | `/upcoming`              | Upcoming                 | Logged in                                      |
 | `/insights`              | Insights                 | Logged in                                      |
+| `/account`               | Account                  | Logged in (account menu: change password, delete account) |
 
 ## Talking to the backend
 

@@ -1,4 +1,4 @@
-import { ChevronDown, LogOut } from "lucide-react";
+import { ChevronDown, LogOut, Settings } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import Logo from "@/components/Logo";
 import { Button } from "@/components/ui/button";
@@ -57,6 +57,10 @@ export default function Navbar() {
               </DropdownMenuLabel>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
+            <DropdownMenuItem onClick={() => navigate("/account")} className="min-h-10 gap-2">
+              <Settings className="size-4" aria-hidden="true" />
+              Account settings
+            </DropdownMenuItem>
             <DropdownMenuItem onClick={handleLogout} className="min-h-10 gap-2">
               <LogOut className="size-4" aria-hidden="true" />
               Log out

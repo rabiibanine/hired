@@ -1,0 +1,237 @@
+import { Check, CircleAlert, KeyRound, Trash2 } from "lucide-react";
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { useAuth } from "@/hooks/useAuth";
+import { changePassword } from "@/services/authService";
+
+/** /account: change the password or delete the account. Opened from the account menu in the top bar. */
+export default function Account() {
+  const { user } = useAuth();
+  return (
+    <div className="mx-auto flex max-w-2xl flex-col gap-4">
+      <div>
+        <h1 className="font-display text-3xl font-bold">Account settings</h1>
+        <p className="mt-1 text-text-secondary">
+          Signed in as {user.fullName} ({user.email}).
+        </p>
+      </div>
+      <ChangePasswordCard />
+      <DeleteAccountCard />
+    </div>
+  );
+}
+
+function ChangePasswordCard() {
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [error, setError] = useState("");
+  const [done, setDone] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  async function handleSubmit(event) {
+    event.preventDefault();
+    setError("");
+    setDone(false);
+    // Checked here only to save a request; the backend checks the length and the current password itself.
+    if (newPassword !== confirmPassword) {
+      setError("The new passwords do not match.");
+      return;
+    }
+    setSaving(true);
+    try {
+      await changePassword(currentPassword, newPassword);
+      setDone(true);
+      setCurrentPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <Card className="shadow-sm">
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2 font-display text-lg font-semibold">
+          <KeyRound className="size-5 text-text-subtle" aria-hidden="true" />
+          <h2>Change password</h2>
+        </CardTitle>
+        <CardDescription>Use at least 8 characters.</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+          {error && (
+            <Alert variant="destructive" className="border-error-border bg-error-bg">
+              <CircleAlert aria-hidden="true" />
+              <AlertDescription>{error}</AlertDescription>
+            </Alert>
+          )}
+          {done && (
+            <Alert className="border-success-text/30 bg-success-bg" role="status">
+              <Check className="text-success-text" aria-hidden="true" />
+              <AlertDescription className="text-foreground">Your password was changed.</AlertDescription>
+            </Alert>
+          )}
+          <PasswordField
+            id="currentPassword"
+            label="Current password"
+            autoComplete="current-password"
+            value={currentPassword}
+            onChange={setCurrentPassword}
+          />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <PasswordField
+              id="newPassword"
+              label="New password"
+              autoComplete="new-password"
+              minLength={8}
+              value={newPassword}
+              onChange={setNewPassword}
+            />
+            <PasswordField
+              id="confirmPassword"
+              label="Repeat new password"
+              autoComplete="new-password"
+              minLength={8}
+              value={confirmPassword}
+              onChange={setConfirmPassword}
+            />
+          </div>
+          <div className="flex justify-end">
+            <Button type="submit" disabled={saving} className="h-10 rounded-lg px-4">
+              {saving ? "Saving..." : "Change password"}
+            </Button>
+          </div>
+        </form>
+      </CardContent>
+    </Card>
+  );
+}
+
+function DeleteAccountCard() {
+  const { deleteAccount } = useAuth();
+  const navigate = useNavigate();
+  const [open, setOpen] = useState(false);
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const [deleting, setDeleting] = useState(false);
+
+  function changeOpen(next) {
+    setOpen(next);
+    if (!next) {
+      setPassword("");
+      setError("");
+    }
+  }
+
+  async function handleDelete(event) {
+    event.preventDefault();
+    setError("");
+    setDeleting(true);
+    try {
+      await deleteAccount(password);
+      navigate("/login", { replace: true });
+    } catch (err) {
+      setError(err.message);
+      setDeleting(false);
+    }
+  }
+
+  return (
+    <Card className="border-error-border shadow-sm">
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2 font-display text-lg font-semibold">
+          <Trash2 className="size-5 text-error" aria-hidden="true" />
+          <h2>Delete account</h2>
+        </CardTitle>
+        <CardDescription>
+          Deletes your account, all your applications and their history for good. This cannot be undone.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="flex justify-end">
+        <Button
+          variant="outline"
+          onClick={() => changeOpen(true)}
+          className="h-10 gap-2 rounded-lg border-error-border px-4 text-error hover:bg-error-bg hover:text-error"
+        >
+          <Trash2 className="size-5" aria-hidden="true" />
+          Delete my account
+        </Button>
+      </CardContent>
+
+      <AlertDialog open={open} onOpenChange={changeOpen}>
+        <AlertDialogContent>
+          <form onSubmit={handleDelete} className="flex flex-col gap-4">
+            <AlertDialogHeader>
+              <AlertDialogTitle className="font-semibold">Delete your account?</AlertDialogTitle>
+              <AlertDialogDescription>
+                Everything in Hired is removed for good. Type your password to confirm.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            {error && (
+              <Alert variant="destructive" className="border-error-border bg-error-bg">
+                <CircleAlert aria-hidden="true" />
+                <AlertDescription>{error}</AlertDescription>
+              </Alert>
+            )}
+            <PasswordField
+              id="deletePassword"
+              label="Password"
+              autoComplete="current-password"
+              value={password}
+              onChange={setPassword}
+            />
+            <AlertDialogFooter>
+              <AlertDialogCancel type="button" className="h-10 rounded-lg" disabled={deleting}>
+                Cancel
+              </AlertDialogCancel>
+              <AlertDialogAction
+                type="submit"
+                disabled={deleting || password === ""}
+                className="h-10 rounded-lg bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              >
+                {deleting ? "Deleting..." : "Delete account"}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </form>
+        </AlertDialogContent>
+      </AlertDialog>
+    </Card>
+  );
+}
+
+function PasswordField({ id, label, autoComplete, minLength, value, onChange }) {
+  return (
+    <div className="flex flex-col gap-2">
+      <Label htmlFor={id}>{label}</Label>
+      <Input
+        id={id}
+        type="password"
+        required
+        autoComplete={autoComplete}
+        minLength={minLength}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        className="h-10 rounded-lg"
+      />
+    </div>
+  );
+}
