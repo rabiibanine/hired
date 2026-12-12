@@ -14,16 +14,16 @@ How to use this file (agents and humans):
 
 Important features, in this order:
 
-1. Application detail page with the status timeline; Insights uses the history (interview rate, days to first response); "no reply" counts from `statusChangedAt`.
-2. Sorting (applied date, company, last update) and archiving finished applications.
-3. Change password and delete account.
-4. Login hardening: lockout after repeated failed logins, `SameSite=Strict` session cookie.
-5. CSV export of the user's applications.
+1. Sorting (applied date, company, last update) and archiving finished applications.
+2. Change password and delete account.
+3. Login hardening: lockout after repeated failed logins, `SameSite=Strict` session cookie.
+4. CSV export of the user's applications.
 
 Then the team picks about two "magic" features (ideas: smart paste anywhere, .eml drop, live calendar feed, follow-up email draft, interview prep, Kanban board).
 
 ## Done
 
+- [x] Application detail page (`/applications/:id`) with a status timeline ("N days later" between steps); cards, Needs attention and Upcoming link to it; edit returns to it. Insights: interview rate and median time to first answer from the history. "No reply" restarts when an application is moved back to Applied.
 - [x] Status history (backend): `application_events` table, events written in the same transaction on create and on status change, `GET /api/events`, `statusChangedAt` on applications, migration for existing databases.
 - [x] Arc 3, PR 2: collapsible (closed by default) "Import with AI" on the create form (paste text, paste or choose a screenshot; fills only the fields found and lists them) and "Update from email" on the edit form (suggestion with Apply/Dismiss; Apply only changes the form). Both show a Gemini free-tier privacy note.
 - [x] Arc 3, PR 1: `POST /api/ai/parse-posting` (text or screenshot) and `POST /api/ai/suggest-status` via Google Gemini (`GEMINI_API_KEY`, `GEMINI_MODEL` in `.env`); answers re-validated, nothing stored; 16 unit tests.

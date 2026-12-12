@@ -105,12 +105,14 @@ export default function ApplicationForm() {
     setSubmitting(true);
     try {
       // Empty optional fields are sent as "" and saved as null by the backend.
+      // After editing, go back to the application's page; a new application goes to the list.
       if (isEdit) {
         await updateApplication(id, form);
+        navigate(`/applications/${id}`);
       } else {
         await createApplication(form);
+        navigate("/");
       }
-      navigate("/");
     } catch (err) {
       setError(err.message);
       setSubmitting(false);
@@ -118,17 +120,19 @@ export default function ApplicationForm() {
   }
 
   const title = isEdit ? "Edit application" : "Add application";
+  // Back and Cancel return to where the user came from: the application page when editing.
+  const backTo = isEdit ? `/applications/${id}` : "/";
 
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-4">
       <Button
         variant="ghost"
-        render={<Link to="/" />}
+        render={<Link to={backTo} />}
         nativeButton={false}
         className="h-10 w-fit gap-2 rounded-lg px-3 text-text-secondary"
       >
         <ArrowLeft className="size-5" aria-hidden="true" />
-        Back to applications
+        {isEdit ? "Back to application" : "Back to applications"}
       </Button>
 
       {!isEdit && <AiImport onDraft={applyDraft} />}
@@ -289,7 +293,7 @@ export default function ApplicationForm() {
               <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
                 <Button
                   variant="outline"
-                  render={<Link to="/" />}
+                  render={<Link to={backTo} />}
                   nativeButton={false}
                   className="h-10 rounded-lg px-4"
                 >

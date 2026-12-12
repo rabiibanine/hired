@@ -62,14 +62,17 @@ Read `branding/BRAND.md` before any UI work. Non-negotiables:
 ```
 src/
   components/      Navbar, BottomNav, ApplicationCard, AddToCalendarLink, NeedsAttention, StatusBadge,
-                   ProtectedRoute, Logo, AiImport, EmailSuggestion, CollapsibleCard
+                   ProtectedRoute, Logo, AiImport, EmailSuggestion, CollapsibleCard,
+                   DeleteApplicationButton
   components/ui/   shadcn components (generated)
-  pages/           Login, Register, Dashboard, ApplicationForm, Upcoming, Insights
+  pages/           Login, Register, Dashboard, ApplicationDetail, ApplicationForm, Upcoming, Insights
   layouts/         MainLayout (logged-in pages), AuthLayout (login/register)
-  services/        api.js (fetch wrapper), authService.js, applicationService.js, aiService.js
+  services/        api.js (fetch wrapper), authService.js, applicationService.js, aiService.js,
+                   eventService.js
   context/         AuthContext.jsx
   hooks/           useAuth.js
-  lib/             utils.js (cn helper), dates.js (date helpers), statuses.js (status list)
+  lib/             utils.js (cn helper), dates.js (date helpers), statuses.js (status list),
+                   timeline.js (status history -> timeline steps, days to first answer)
 ```
 
 New files go into the matching folder. Ask before adding a new top-level folder in `src/`.
@@ -82,6 +85,7 @@ New files go into the matching folder. Ask before adding a new top-level folder 
 | `/register`              | Register                 | Public (redirects to `/` if already logged in) |
 | `/`                      | Dashboard                | Logged in                                      |
 | `/applications/new`      | ApplicationForm (create) | Logged in                                      |
+| `/applications/:id`      | ApplicationDetail        | Logged in                                      |
 | `/applications/:id/edit` | ApplicationForm (edit)   | Logged in                                      |
 | `/upcoming`              | Upcoming                 | Logged in                                      |
 | `/insights`              | Insights                 | Logged in                                      |
