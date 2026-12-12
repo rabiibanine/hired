@@ -110,7 +110,7 @@ public class JobApplicationServlet extends HttpServlet {
 ## Database
 
 - Schema source of truth: `database/hired.sql`. A schema change updates `hired.sql` and the data model in `docs/API.md` together.
-- Tables: `users`, `job_applications`. Table and column names are snake_case; Java names are camelCase; the DAO maps between them.
+- Tables: `users`, `job_applications`, `application_events` (status history: no `user_id`, so reads join `job_applications` and filter on its `user_id`; written by `JobApplicationDAO` in the same transaction through `ApplicationEventDAO.insert(conn, ...)`). Table and column names are snake_case; Java names are camelCase; the DAO maps between them.
 - Every `job_applications` query includes `user_id = ?`, including get, update and delete by id. A row that exists but belongs to someone else is treated as not found (404).
 - `PreparedStatement` with parameters only.
 - Dates: `LocalDate` for `DATE` columns, `LocalDateTime` for timestamps, read with `rs.getObject("column", LocalDate.class)`.

@@ -50,9 +50,12 @@ The password hash is never included in any response.
   "followUpDate": "2026-12-14",
   "notes": "Referral from a classmate",
   "createdAt": "2026-12-01T09:00:00",
-  "updatedAt": "2026-12-05T14:30:00"
+  "updatedAt": "2026-12-05T14:30:00",
+  "statusChangedAt": "2026-12-05T14:30:00"
 }
 ```
+
+`statusChangedAt` (read-only) is when the current status was set: the latest status-history event. Clients never send it.
 
 `status` is one of `APPLIED`, `INTERVIEW`, `OFFER`, `REJECTED`. `jobUrl`, `appliedDate`, `interviewAt`, `followUpDate` and `notes` may be `null`.
 
@@ -64,6 +67,9 @@ The password hash is never included in any response.
 | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
 | `users`            | `id`, `email` (unique), `full_name`, `password_hash`, `created_at`                                                                             |
 | `job_applications` | `id`, `user_id` (FK -> users, cascade delete), `company`, `position`, `job_url`, `status`, `applied_date`, `interview_at`, `follow_up_date`, `notes`, `created_at`, `updated_at` |
+| `application_events` | `id`, `application_id` (FK -> job_applications, cascade delete), `status`, `changed_at` |
+
+`createdAt`, `updatedAt`, `statusChangedAt` and `changedAt` are server timestamps in UTC (no zone in the string); `appliedDate`, `interviewAt` and `followUpDate` are the user's own local values.
 
 ## Auth endpoints
 
@@ -131,6 +137,23 @@ Response: `204`. Error: `404`.
 Downloads the interview as an iCalendar file (`text/calendar`, `Content-Disposition: attachment`): a 1-hour event in floating local time, titled "Interview: {position} at {company}", with the job link in the description.
 Errors: `404` when the application does not exist, belongs to another user, or has no `interviewAt`.
 
+## Status history endpoint (login required)
+
+The backend writes an event whenever an application is created and whenever its status changes, in the same transaction as the application. Editing other fields writes nothing. There is no endpoint to create, change or delete events; deleting an application deletes its events.
+
+### GET /api/events
+
+All events of the user's applications, oldest first. With `?applicationId=3`, only that application's events.
+
+```json
+[
+  { "applicationId": 3, "status": "APPLIED", "changedAt": "2026-12-01T09:00:00" },
+  { "applicationId": 3, "status": "INTERVIEW", "changedAt": "2026-12-09T15:20:00" }
+]
+```
+
+Errors: `400` when `applicationId` is not a positive whole number; `404` when the application does not exist or belongs to another user.
+
 ## AI import endpoints (login required)
 
 Both call Google Gemini on the server (key in `.env`: `GEMINI_API_KEY`, model `GEMINI_MODEL`). They only return a suggestion: nothing is saved, and the pasted text or image is not stored or logged. The model's answer is checked with the same rules as manual input; invalid values come back as `null`.
@@ -183,3 +206,4 @@ Errors: `404` when the application does not exist or belongs to another user; `4
 - 2026-12-11: initial MVP contract.
 - 2026-12-11: `interviewAt` and `followUpDate` on JobApplication; `GET /api/applications/{id}/interview.ics`.
 - 2026-12-13: `POST /api/ai/parse-posting` and `POST /api/ai/suggest-status`.
+- 2026-12-13: status history: `application_events` table, `GET /api/events`, `statusChangedAt` on JobApplication.

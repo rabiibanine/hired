@@ -12,10 +12,19 @@ How to use this file (agents and humans):
 
 ## Next, in order
 
-Nothing planned. Ideas need a decision first.
+Important features, in this order:
+
+1. Application detail page with the status timeline; Insights uses the history (interview rate, days to first response); "no reply" counts from `statusChangedAt`.
+2. Sorting (applied date, company, last update) and archiving finished applications.
+3. Change password and delete account.
+4. Login hardening: lockout after repeated failed logins, `SameSite=Strict` session cookie.
+5. CSV export of the user's applications.
+
+Then the team picks about two "magic" features (ideas: smart paste anywhere, .eml drop, live calendar feed, follow-up email draft, interview prep, Kanban board).
 
 ## Done
 
+- [x] Status history (backend): `application_events` table, events written in the same transaction on create and on status change, `GET /api/events`, `statusChangedAt` on applications, migration for existing databases.
 - [x] Arc 3, PR 2: collapsible (closed by default) "Import with AI" on the create form (paste text, paste or choose a screenshot; fills only the fields found and lists them) and "Update from email" on the edit form (suggestion with Apply/Dismiss; Apply only changes the form). Both show a Gemini free-tier privacy note.
 - [x] Arc 3, PR 1: `POST /api/ai/parse-posting` (text or screenshot) and `POST /api/ai/suggest-status` via Google Gemini (`GEMINI_API_KEY`, `GEMINI_MODEL` in `.env`); answers re-validated, nothing stored; 16 unit tests.
 - [x] Arc 2, PR 2: Insights page (`/insights`: number tiles, by-status bars, applications per week for 8 weeks), computed in the frontend; `BottomNav` is a pill of links (Applications, Upcoming, Insights) with + Add as a separate floating coral circle.

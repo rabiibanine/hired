@@ -27,3 +27,20 @@ INSERT INTO job_applications
      'OFFER', CURDATE() - INTERVAL 25 DAY, NULL, NULL, 'Offer received, answer due next week'),
     (@demo_user_id, 'Hooli', 'Frontend Developer', 'https://hooli.example/jobs/frontend',
      'REJECTED', CURDATE() - INTERVAL 30 DAY, NULL, NULL, NULL);
+
+-- Status history for the demo applications, so the timeline and Insights have real data.
+INSERT INTO application_events (application_id, status, changed_at)
+SELECT a.id, e.status, TIMESTAMP(CURDATE() - INTERVAL e.days_ago DAY, '09:00:00')
+FROM job_applications a
+JOIN (
+    SELECT 'Acme' AS company, 'APPLIED' AS status, 10 AS days_ago
+    UNION ALL SELECT 'Acme', 'INTERVIEW', 4
+    UNION ALL SELECT 'Globex', 'APPLIED', 6
+    UNION ALL SELECT 'Initech', 'APPLIED', 20
+    UNION ALL SELECT 'Umbrella Labs', 'APPLIED', 25
+    UNION ALL SELECT 'Umbrella Labs', 'INTERVIEW', 18
+    UNION ALL SELECT 'Umbrella Labs', 'OFFER', 5
+    UNION ALL SELECT 'Hooli', 'APPLIED', 30
+    UNION ALL SELECT 'Hooli', 'REJECTED', 22
+) e ON e.company = a.company
+WHERE a.user_id = @demo_user_id;

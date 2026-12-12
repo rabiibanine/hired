@@ -4,6 +4,7 @@ import com.hired.model.JobApplication;
 import com.hired.model.JobStatus;
 import jakarta.annotation.Resource;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -24,7 +25,9 @@ public class JobApplicationDAO {
 
     private static final String SELECT_COLUMNS =
         "SELECT id, company, position, job_url, status, applied_date, interview_at, follow_up_date, notes,"
-        + " created_at, updated_at"
+        + " created_at, updated_at,"
+        + " (SELECT MAX(e.changed_at) FROM application_events e WHERE e.application_id = job_applications.id)"
+        + " AS status_changed_at"
         + " FROM job_applications";
 
     // MySQL sorts NULL dates last in DESC order; id breaks ties between rows created in the same second.
@@ -32,6 +35,9 @@ public class JobApplicationDAO {
 
     @Resource(lookup = "java:jboss/datasources/HiredDS")
     private DataSource dataSource;
+
+    @Inject
+    private ApplicationEventDAO applicationEventDAO;
 
     public List<JobApplication> findByUser(long userId) throws SQLException {
         try (Connection conn = dataSource.getConnection();
@@ -63,40 +69,85 @@ public class JobApplicationDAO {
         }
     }
 
-    /** Inserts the application and returns it as stored, with id and timestamps set by the database. */
+    /**
+     * Inserts the application and its first status-history event in one transaction, and returns the
+     * application as stored, with id and timestamps set by the database.
+     */
     public JobApplication create(long userId, JobApplication app) throws SQLException {
         long id;
-        try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(
-                 "INSERT INTO job_applications (user_id, company, position, job_url, status, applied_date,"
-                 + " interview_at, follow_up_date, notes) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                 Statement.RETURN_GENERATED_KEYS)) {
-            ps.setLong(1, userId);
-            setFields(ps, app, 2);
-            ps.executeUpdate();
-            try (ResultSet keys = ps.getGeneratedKeys()) {
-                keys.next();
-                id = keys.getLong(1);
+        try (Connection conn = dataSource.getConnection()) {
+            conn.setAutoCommit(false);
+            try (PreparedStatement ps = conn.prepareStatement(
+                     "INSERT INTO job_applications (user_id, company, position, job_url, status, applied_date,"
+                     + " interview_at, follow_up_date, notes) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                     Statement.RETURN_GENERATED_KEYS)) {
+                ps.setLong(1, userId);
+                setFields(ps, app, 2);
+                ps.executeUpdate();
+                try (ResultSet keys = ps.getGeneratedKeys()) {
+                    keys.next();
+                    id = keys.getLong(1);
+                }
+                applicationEventDAO.insert(conn, id, app.getStatus());
+                conn.commit();
+            } catch (SQLException e) {
+                // Either both rows are saved or neither is.
+                conn.rollback();
+                throw e;
+            } finally {
+                // The connection goes back to a shared pool: leave it as the next user expects.
+                conn.setAutoCommit(true);
             }
         }
         return findById(userId, id);
     }
 
-    /** Replaces all editable fields. Returns the updated application, or null when not found for this user. */
+    /**
+     * Replaces all editable fields and, when the status changes, records a status-history event, all in one
+     * transaction. Returns the updated application, or null when not found for this user.
+     */
     public JobApplication update(long userId, long id, JobApplication app) throws SQLException {
-        int rows;
-        try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(
-                 "UPDATE job_applications SET company = ?, position = ?, job_url = ?, status = ?,"
-                 + " applied_date = ?, interview_at = ?, follow_up_date = ?, notes = ?"
-                 + " WHERE id = ? AND user_id = ?")) {
-            setFields(ps, app, 1);
-            ps.setLong(9, id);
-            ps.setLong(10, userId);
-            // MySQL Connector/J counts matched rows by default, so an update that changes nothing still returns 1.
-            rows = ps.executeUpdate();
+        try (Connection conn = dataSource.getConnection()) {
+            conn.setAutoCommit(false);
+            try {
+                // FOR UPDATE locks the row until commit, so two saves at once cannot both miss a status change.
+                String oldStatus = null;
+                try (PreparedStatement ps = conn.prepareStatement(
+                         "SELECT status FROM job_applications WHERE id = ? AND user_id = ? FOR UPDATE")) {
+                    ps.setLong(1, id);
+                    ps.setLong(2, userId);
+                    try (ResultSet rs = ps.executeQuery()) {
+                        if (rs.next()) {
+                            oldStatus = rs.getString("status");
+                        }
+                    }
+                }
+                if (oldStatus == null) {
+                    conn.rollback();
+                    return null;
+                }
+
+                try (PreparedStatement ps = conn.prepareStatement(
+                         "UPDATE job_applications SET company = ?, position = ?, job_url = ?, status = ?,"
+                         + " applied_date = ?, interview_at = ?, follow_up_date = ?, notes = ?"
+                         + " WHERE id = ? AND user_id = ?")) {
+                    setFields(ps, app, 1);
+                    ps.setLong(9, id);
+                    ps.setLong(10, userId);
+                    ps.executeUpdate();
+                }
+                if (!oldStatus.equals(app.getStatus().name())) {
+                    applicationEventDAO.insert(conn, id, app.getStatus());
+                }
+                conn.commit();
+            } catch (SQLException e) {
+                conn.rollback();
+                throw e;
+            } finally {
+                conn.setAutoCommit(true);
+            }
         }
-        return rows == 0 ? null : findById(userId, id);
+        return findById(userId, id);
     }
 
     /** Returns false when the application does not exist or belongs to another user. */
@@ -145,6 +196,7 @@ public class JobApplicationDAO {
         app.setNotes(rs.getString("notes"));
         app.setCreatedAt(rs.getObject("created_at", LocalDateTime.class));
         app.setUpdatedAt(rs.getObject("updated_at", LocalDateTime.class));
+        app.setStatusChangedAt(rs.getObject("status_changed_at", LocalDateTime.class));
         return app;
     }
 }
