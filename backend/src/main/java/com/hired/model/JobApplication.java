@@ -20,6 +20,8 @@ public class JobApplication {
     private String notes;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
+    // When the user archived it, or null while active. Changed only through the archive endpoints.
+    private LocalDateTime archivedAt;
     // When the current status was set (latest row in application_events). Read-only.
     private LocalDateTime statusChangedAt;
 
@@ -120,5 +122,13 @@ public class JobApplication {
 
     public void setStatusChangedAt(LocalDateTime statusChangedAt) {
         this.statusChangedAt = statusChangedAt;
+    }
+
+    public LocalDateTime getArchivedAt() {
+        return archivedAt;
+    }
+
+    public void setArchivedAt(LocalDateTime archivedAt) {
+        this.archivedAt = archivedAt;
     }
 }

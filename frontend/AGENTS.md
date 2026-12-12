@@ -72,7 +72,8 @@ src/
   context/         AuthContext.jsx
   hooks/           useAuth.js
   lib/             utils.js (cn helper), dates.js (date helpers), statuses.js (status list),
-                   timeline.js (status history -> timeline steps, days to first answer)
+                   timeline.js (status history -> timeline steps, days to first answer),
+                   sorting.js (dashboard sort options)
 ```
 
 New files go into the matching folder. Ask before adding a new top-level folder in `src/`.

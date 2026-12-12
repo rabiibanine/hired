@@ -1,4 +1,4 @@
-import { Briefcase, CircleAlert, LoaderCircle, Plus, Search, SearchX, X } from "lucide-react";
+import { Archive, ArrowLeft, Briefcase, CircleAlert, LoaderCircle, Plus, Search, SearchX, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import ApplicationCard from "@/components/ApplicationCard";
@@ -7,9 +7,17 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { DEFAULT_SORT, SORTS, sortApplications } from "@/lib/sorting";
 import { findStatus, STATUSES } from "@/lib/statuses";
 import { cn } from "@/lib/utils";
-import { deleteApplication, listApplications } from "@/services/applicationService";
+import {
+  archiveApplication,
+  deleteApplication,
+  listApplications,
+  restoreApplication,
+} from "@/services/applicationService";
 
 const ALL = "ALL";
 
@@ -17,14 +25,18 @@ export default function Dashboard() {
   const [applications, setApplications] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
-  const [deleteError, setDeleteError] = useState("");
+  const [actionError, setActionError] = useState("");
   const [reloadCount, setReloadCount] = useState(0);
 
-  // Filter and search live in the URL (?status=OFFER&q=acme), so they survive a reload and the back button.
+  // Filter, search, sort and the archived view live in the URL (?status=OFFER&q=acme&sort=company&archived=1),
+  // so they survive a reload and the back button.
   const [searchParams, setSearchParams] = useSearchParams();
   const statusParam = searchParams.get("status");
   const activeStatus = findStatus(statusParam) ? statusParam : ALL;
   const query = searchParams.get("q") ?? "";
+  const sortParam = searchParams.get("sort");
+  const sort = SORTS.some((option) => option.value === sortParam) ? sortParam : DEFAULT_SORT;
+  const showArchived = searchParams.get("archived") === "1";
 
   // One request loads everything: the counts need all applications, and filtering happens in the browser.
   useEffect(() => {
@@ -57,44 +69,63 @@ export default function Dashboard() {
     setReloadCount((count) => count + 1);
   }
 
-  function updateParams(status, q, options) {
+  // Changes some of the URL settings and keeps the others. Default values are left out of the URL.
+  function updateParams(changes, options) {
+    const next = { status: activeStatus, q: query, sort, archived: showArchived, ...changes };
     const params = {};
-    if (status !== ALL) params.status = status;
-    if (q !== "") params.q = q;
+    if (next.status !== ALL) params.status = next.status;
+    if (next.q !== "") params.q = next.q;
+    if (next.sort !== DEFAULT_SORT) params.sort = next.sort;
+    if (next.archived) params.archived = "1";
     setSearchParams(params, options);
-  }
-
-  function selectStatus(value) {
-    updateParams(value, query);
   }
 
   // replace: typing should not add one history entry per letter.
   function changeQuery(value) {
-    updateParams(activeStatus, value, { replace: true });
+    updateParams({ q: value }, { replace: true });
   }
 
   async function handleDelete(id) {
-    setDeleteError("");
+    setActionError("");
     try {
       await deleteApplication(id);
       setApplications((current) => current.filter((app) => app.id !== id));
     } catch (err) {
-      setDeleteError(err.message);
+      setActionError(err.message);
     }
   }
+
+  // The answer is the updated application, so it replaces the old one and moves to the other list.
+  async function handleArchive(id, archive) {
+    setActionError("");
+    try {
+      const updated = archive ? await archiveApplication(id) : await restoreApplication(id);
+      setApplications((current) => current.map((app) => (app.id === id ? updated : app)));
+    } catch (err) {
+      setActionError(err.message);
+    }
+  }
+
+  // Archived applications only appear in the archived view, and never in Needs attention.
+  const active = applications.filter((app) => !app.archivedAt);
+  const archived = applications.filter((app) => app.archivedAt);
+  const pool = showArchived ? archived : active;
 
   // Search first, so the counts on the filter buttons show how many matches each status has.
   const search = query.trim().toLowerCase();
   const matching = search
-    ? applications.filter(
+    ? pool.filter(
         (app) => app.company.toLowerCase().includes(search) || app.position.toLowerCase().includes(search),
       )
-    : applications;
+    : pool;
   const counts = {};
   for (const status of STATUSES) {
     counts[status.value] = matching.filter((app) => app.status === status.value).length;
   }
-  const visible = activeStatus === ALL ? matching : matching.filter((app) => app.status === activeStatus);
+  const visible = sortApplications(
+    activeStatus === ALL ? matching : matching.filter((app) => app.status === activeStatus),
+    sort,
+  );
   const filters = [{ value: ALL, label: "All", count: matching.length }].concat(
     STATUSES.map((status) => ({ value: status.value, label: status.label, count: counts[status.value] })),
   );
@@ -137,10 +168,28 @@ export default function Dashboard() {
 
       {!loading && !loadError && (
         <>
-          <NeedsAttention applications={applications} />
+          {!showArchived && <NeedsAttention applications={active} />}
+
+          {showArchived && (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-surface-muted px-4 py-3">
+              <p className="flex items-center gap-2 text-sm">
+                <Archive className="size-4 text-text-subtle" aria-hidden="true" />
+                Archived applications: hidden from your list, still counted in Insights.
+              </p>
+              <Button
+                variant="outline"
+                onClick={() => updateParams({ archived: false, status: ALL })}
+                className="h-10 gap-2 rounded-lg px-3"
+              >
+                <ArrowLeft className="size-5" aria-hidden="true" />
+                Back to active
+              </Button>
+            </div>
+          )}
 
           {applications.length > 0 && (
-            <div className="relative max-w-sm">
+            <div className="flex flex-wrap items-end gap-3">
+            <div className="relative w-full max-w-sm">
               <Search
                 className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-text-subtle"
                 aria-hidden="true"
@@ -165,6 +214,35 @@ export default function Dashboard() {
                 </Button>
               )}
             </div>
+            <div className="flex items-center gap-2">
+              <Label htmlFor="sort" className="text-sm whitespace-nowrap text-text-secondary">
+                Sort by
+              </Label>
+              <NativeSelect
+                id="sort"
+                value={sort}
+                onChange={(e) => updateParams({ sort: e.target.value })}
+                className="[&_select]:h-10 [&_select]:rounded-lg"
+              >
+                {SORTS.map((option) => (
+                  <NativeSelectOption key={option.value} value={option.value}>
+                    {option.label}
+                  </NativeSelectOption>
+                ))}
+              </NativeSelect>
+            </div>
+            {!showArchived && archived.length > 0 && (
+              <Button
+                variant="ghost"
+                onClick={() => updateParams({ archived: true, status: ALL })}
+                className="h-10 gap-2 rounded-lg px-3 text-text-secondary"
+              >
+                <Archive className="size-5" aria-hidden="true" />
+                Archived
+                <span className="font-accent font-semibold text-text-subtle">{archived.length}</span>
+              </Button>
+            )}
+            </div>
           )}
 
           <div role="group" aria-label="Filter by status" className="flex flex-wrap gap-2">
@@ -175,7 +253,7 @@ export default function Dashboard() {
                   key={filter.value}
                   variant="outline"
                   aria-pressed={active}
-                  onClick={() => selectStatus(filter.value)}
+                  onClick={() => updateParams({ status: filter.value })}
                   className={cn(
                     "h-10 gap-2 rounded-lg px-3",
                     active && "border-charcoal bg-charcoal text-nav-text hover:bg-charcoal-hover hover:text-nav-text",
@@ -190,10 +268,10 @@ export default function Dashboard() {
             })}
           </div>
 
-          {deleteError && (
+          {actionError && (
             <Alert variant="destructive" className="border-error-border bg-error-bg">
               <CircleAlert aria-hidden="true" />
-              <AlertDescription>{deleteError}</AlertDescription>
+              <AlertDescription>{actionError}</AlertDescription>
             </Alert>
           )}
 
@@ -215,7 +293,31 @@ export default function Dashboard() {
             </EmptyState>
           )}
 
-          {applications.length > 0 && visible.length === 0 && (
+          {showArchived && pool.length === 0 && (
+            <EmptyState
+              icon={Archive}
+              title="No archived applications"
+              text="Archive an application you are done with to move it here."
+            >
+              <Button variant="outline" onClick={() => updateParams({ archived: false })} className="h-10 rounded-lg px-4">
+                Back to active
+              </Button>
+            </EmptyState>
+          )}
+
+          {!showArchived && applications.length > 0 && active.length === 0 && (
+            <EmptyState
+              icon={Briefcase}
+              title="All your applications are archived"
+              text="Add a new application, or look at the archived ones."
+            >
+              <Button variant="outline" onClick={() => updateParams({ archived: true })} className="h-10 rounded-lg px-4">
+                Show archived
+              </Button>
+            </EmptyState>
+          )}
+
+          {pool.length > 0 && visible.length === 0 && (
             <EmptyState
               icon={SearchX}
               title={
@@ -225,7 +327,7 @@ export default function Dashboard() {
               }
               text="Change the search or the status, or show all your applications."
             >
-              <Button variant="outline" onClick={() => updateParams(ALL, "")} className="h-10 rounded-lg px-4">
+              <Button variant="outline" onClick={() => updateParams({ status: ALL, q: "" })} className="h-10 rounded-lg px-4">
                 Show all
               </Button>
             </EmptyState>
@@ -235,7 +337,7 @@ export default function Dashboard() {
             <ul className="flex flex-col gap-3">
               {visible.map((application) => (
                 <li key={application.id}>
-                  <ApplicationCard application={application} onDelete={handleDelete} />
+                  <ApplicationCard application={application} onDelete={handleDelete} onArchive={handleArchive} />
                 </li>
               ))}
             </ul>

@@ -28,6 +28,8 @@ CREATE TABLE job_applications (
     interview_at   DATETIME   NULL,
     follow_up_date DATE       NULL,
     notes        TEXT         NULL,
+    -- Set when the user archives the application (hidden from the dashboard, kept in Insights); NULL = active.
+    archived_at  TIMESTAMP    NULL,
     created_at   TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at   TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     PRIMARY KEY (id),

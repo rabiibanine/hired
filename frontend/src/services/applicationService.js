@@ -22,3 +22,12 @@ export function updateApplication(id, application) {
 export function deleteApplication(id) {
   return apiRequest(`/applications/${encodeURIComponent(id)}`, { method: "DELETE" });
 }
+
+// Archive and restore have their own paths (docs/API.md): PUT replaces every field and does not touch archiving.
+export function archiveApplication(id) {
+  return apiRequest(`/applications/${encodeURIComponent(id)}/archive`, { method: "POST" });
+}
+
+export function restoreApplication(id) {
+  return apiRequest(`/applications/${encodeURIComponent(id)}/archive`, { method: "DELETE" });
+}

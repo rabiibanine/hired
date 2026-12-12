@@ -1,4 +1,4 @@
-import { BellRing, CalendarClock, CalendarDays, ExternalLink, Pencil } from "lucide-react";
+import { Archive, ArchiveRestore, BellRing, CalendarClock, CalendarDays, ExternalLink, Pencil } from "lucide-react";
 import { Link } from "react-router-dom";
 import AddToCalendarLink from "@/components/AddToCalendarLink";
 import DeleteApplicationButton from "@/components/DeleteApplicationButton";
@@ -11,7 +11,8 @@ const LINK_CLASS =
   "inline-flex items-center gap-1.5 rounded-sm font-medium text-coral-text underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 /** One application in the dashboard list. The name opens the detail page; edit and delete (after confirmation). */
-export default function ApplicationCard({ application, onDelete }) {
+export default function ApplicationCard({ application, onDelete, onArchive }) {
+  const isArchived = Boolean(application.archivedAt);
   const name = `${application.position} at ${application.company}`;
 
   return (
@@ -76,7 +77,7 @@ export default function ApplicationCard({ application, onDelete }) {
           <p className="line-clamp-2 text-sm whitespace-pre-line text-text-secondary">{application.notes}</p>
         )}
 
-        <div className="flex justify-end gap-2">
+        <div className="flex flex-wrap justify-end gap-2">
           <Button
             variant="outline"
             render={<Link to={`/applications/${application.id}/edit`} />}
@@ -85,6 +86,19 @@ export default function ApplicationCard({ application, onDelete }) {
           >
             <Pencil className="size-5" aria-hidden="true" />
             Edit
+            <span className="sr-only">{name}</span>
+          </Button>
+          <Button
+            variant="ghost"
+            onClick={() => onArchive(application.id, !isArchived)}
+            className="h-10 gap-2 rounded-lg px-3 text-text-secondary"
+          >
+            {isArchived ? (
+              <ArchiveRestore className="size-5" aria-hidden="true" />
+            ) : (
+              <Archive className="size-5" aria-hidden="true" />
+            )}
+            {isArchived ? "Restore" : "Archive"}
             <span className="sr-only">{name}</span>
           </Button>
           <DeleteApplicationButton application={application} onDelete={onDelete} />
