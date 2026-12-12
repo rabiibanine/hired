@@ -4,15 +4,24 @@
 
 # Hired
 
-Hired is a job application tracker. You create an account, log in, and keep track of every job you applied for: company, position, link to the posting, status, date and notes. The dashboard shows all your applications, lets you filter them by status and counts how many are in each status.
+Hired is a job application tracker. You create an account, log in, and keep track of every job you applied for: company, position, link to the posting, status, dates and notes. The dashboard shows your applications as a list or a Kanban board, reminds you what needs attention, and Insights shows how your search is going.
 
 It is a university Java Enterprise Edition course project.
 
 ## Features
 
-- Register, log in and log out (session-based, the session cookie is HttpOnly).
-- Add, view, edit and delete your own job applications. You only ever see your own data.
-- Dashboard with a status filter (Applied, Interview, Offer, Rejected) and a count per status.
+- **Account:** register, log in and log out (session-based, the session cookie is HttpOnly). Change your password or delete your account (and all its data) under Account settings.
+- **Applications:** add, view, edit, archive and delete your own job applications. You only ever see your own data.
+- **Dashboard:**
+  - Search, a status filter with a count per status, and sorting (applied date, last status change, company, status).
+  - A **List | Board** switch: the board has one column per status, and you drag a card to change its status.
+  - **Needs attention:** interviews coming up soon, follow-ups that are due, and applications with no answer for a while.
+  - An **Archived** view for applications you are done with.
+  - **Export CSV** of all your applications.
+- **Detail page:** every fact about one application and a timeline of its status changes ("6 days later").
+- **Next steps:** one interview date and time and one follow-up date per application. The interview downloads as a calendar file (.ics). The **Upcoming** page lists what is coming: overdue, today, tomorrow, this week, later.
+- **Insights:** totals, the interview rate, the median time to a first answer, applications by status and per week.
+- **AI import (Google Gemini, optional):** paste a job posting or a screenshot to prefill the new application form, or paste an email on the edit form to get a suggested status, interview time or follow-up date. Only suggestions: nothing is saved until you click Save.
 
 ## Tech stack
 
@@ -89,6 +98,7 @@ backend/          Java backend (Maven WAR): servlets, services, DAOs, models
   docker/         WildFly setup script (MySQL driver and HiredDS datasource)
 frontend/         React app (Vite)
 database/         hired.sql (schema) and sample_data.sql (demo user and applications)
+  migrations/     scripts that update a database created before a schema change
 branding/         logo files and BRAND.md (colors, fonts, logo rules)
 docs/             API.md (API contract), DECISIONS.md, STATUS.md
 compose.yaml      MySQL and WildFly services
@@ -98,19 +108,28 @@ The backend follows one flow for every request: `AuthenticationFilter` → Servl
 
 ## API
 
-All endpoints are under `http://localhost:8080/hired/api` and send and receive JSON. Everything except register and login needs a logged-in session. The full contract, with request and response bodies, is in [`docs/API.md`](docs/API.md).
+All endpoints are under `http://localhost:8080/hired/api` and send and receive JSON, except the two file downloads (.ics and .csv). Everything except register and login needs a logged-in session. The full contract, with request and response bodies, is in [`docs/API.md`](docs/API.md).
 
-| Method | Path                     | Description                                       |
-| ------ | ------------------------ | ------------------------------------------------- |
-| POST   | `/auth/register`         | Create an account and log in                      |
-| POST   | `/auth/login`            | Log in                                            |
-| POST   | `/auth/logout`           | Log out                                           |
-| GET    | `/auth/me`               | The logged-in user                                |
-| GET    | `/applications`          | Your applications, optional `?status=INTERVIEW`   |
-| GET    | `/applications/{id}`     | One application                                   |
-| POST   | `/applications`          | Add an application                                |
-| PUT    | `/applications/{id}`     | Replace an application                            |
-| DELETE | `/applications/{id}`     | Delete an application                             |
+| Method | Path                               | Description                                                       |
+| ------ | ---------------------------------- | ----------------------------------------------------------------- |
+| POST   | `/auth/register`                   | Create an account and log in                                      |
+| POST   | `/auth/login`                      | Log in                                                            |
+| POST   | `/auth/logout`                     | Log out                                                           |
+| GET    | `/auth/me`                         | The logged-in user                                                |
+| PUT    | `/auth/password`                   | Change your password                                              |
+| DELETE | `/auth/me`                         | Delete your account and all its data                              |
+| GET    | `/applications`                    | Your applications, optional `?status=INTERVIEW`                   |
+| GET    | `/applications/{id}`               | One application                                                   |
+| POST   | `/applications`                    | Add an application                                                |
+| PUT    | `/applications/{id}`               | Replace an application (also used by the board to move a card)    |
+| DELETE | `/applications/{id}`               | Delete an application                                             |
+| POST   | `/applications/{id}/archive`       | Archive an application                                            |
+| DELETE | `/applications/{id}/archive`       | Restore an archived application                                   |
+| GET    | `/applications/{id}/interview.ics` | The interview as a calendar file                                  |
+| GET    | `/applications/export.csv`         | All your applications as a CSV file                               |
+| GET    | `/events`                          | Status history of your applications, optional `?applicationId=3`  |
+| POST   | `/ai/parse-posting`                | Read a job posting (text or image) into a draft application       |
+| POST   | `/ai/suggest-status`               | Suggest status and date changes from an email                     |
 
 ## Troubleshooting
 
