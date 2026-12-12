@@ -12,6 +12,8 @@ public class User {
     private String passwordHash;
     private boolean shareApplications;
     private List<String> jobInterests = List.of();
+    // Whether a calendar feed link exists. The link itself is shown only once, when it is created.
+    private boolean calendarFeedActive;
     private LocalDateTime createdAt;
 
     public User() {
@@ -66,6 +68,14 @@ public class User {
 
     public void setJobInterests(List<String> jobInterests) {
         this.jobInterests = jobInterests;
+    }
+
+    public boolean isCalendarFeedActive() {
+        return calendarFeedActive;
+    }
+
+    public void setCalendarFeedActive(boolean calendarFeedActive) {
+        this.calendarFeedActive = calendarFeedActive;
     }
 
     public LocalDateTime getCreatedAt() {

@@ -1,6 +1,6 @@
-import { Check, CircleAlert, Compass, KeyRound, Target, Trash2 } from "lucide-react";
-import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { CalendarSync, Check, CircleAlert, Compass, Copy, KeyRound, Target, Trash2 } from "lucide-react";
+import { useEffect, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import JobInterestsPicker from "@/components/JobInterestsPicker";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
@@ -20,10 +20,19 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { useAuth } from "@/hooks/useAuth";
 import { changePassword } from "@/services/authService";
+import { createCalendarLink, removeCalendarLink } from "@/services/calendarService";
 
-/** /account: change the password, job interests, Discover sharing, or delete the account. Opened from the account menu in the top bar. */
+/** /account: change the password, job interests, calendar subscription, Discover sharing, or delete the account. Opened from the account menu in the top bar. */
 export default function Account() {
   const { user } = useAuth();
+  const location = useLocation();
+
+  // Links like /account#calendar (from Upcoming) open the page at that card; the router does not scroll by itself.
+  useEffect(() => {
+    if (location.hash) {
+      document.getElementById(location.hash.slice(1))?.scrollIntoView();
+    }
+  }, [location.hash]);
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-4">
       <div>
@@ -34,6 +43,7 @@ export default function Account() {
       </div>
       <ChangePasswordCard />
       <JobInterestsCard />
+      <CalendarCard />
       <SharingCard />
       <DeleteAccountCard />
     </div>
@@ -189,6 +199,122 @@ function JobInterestsCard() {
             </Button>
           </div>
         </form>
+      </CardContent>
+    </Card>
+  );
+}
+
+function CalendarCard() {
+  const { user, refreshUser } = useAuth();
+  // The full link, only right after it was created: the server keeps just its hash, so it cannot show it again.
+  const [link, setLink] = useState("");
+  const [copied, setCopied] = useState(false);
+  const [error, setError] = useState("");
+  const [working, setWorking] = useState(false);
+
+  async function run(action) {
+    setError("");
+    setCopied(false);
+    setWorking(true);
+    try {
+      await action();
+      await refreshUser();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setWorking(false);
+    }
+  }
+
+  const create = () => run(async () => setLink((await createCalendarLink()).url));
+  const remove = () =>
+    run(async () => {
+      await removeCalendarLink();
+      setLink("");
+    });
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(link);
+      setCopied(true);
+    } catch {
+      setError("Copying failed. Select the link and copy it yourself.");
+    }
+  }
+
+  return (
+    <Card id="calendar" className="shadow-sm">
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2 font-display text-lg font-semibold">
+          <CalendarSync className="size-5 text-text-subtle" aria-hidden="true" />
+          <h2>Calendar subscription</h2>
+        </CardTitle>
+        <CardDescription>
+          Add your interviews and follow-up dates to Google Calendar, Outlook, Apple Calendar or Thunderbird. They stay
+          up to date: change a date in Hired and your calendar follows at its next refresh. The link works without
+          logging in, so keep it private. It shows company and position, never your notes.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-4">
+        {error && (
+          <Alert variant="destructive" className="border-error-border bg-error-bg">
+            <CircleAlert aria-hidden="true" />
+            <AlertDescription>{error}</AlertDescription>
+          </Alert>
+        )}
+
+        {link && (
+          <div className="flex flex-col gap-3">
+            <Label htmlFor="calendarLink">Your calendar link</Label>
+            <div className="flex gap-2">
+              <Input
+                id="calendarLink"
+                readOnly
+                value={link}
+                onFocus={(event) => event.target.select()}
+                className="h-10 rounded-lg font-mono text-xs"
+              />
+              <Button variant="outline" onClick={copy} className="h-10 gap-2 rounded-lg">
+                {copied ? <Check className="size-5" aria-hidden="true" /> : <Copy className="size-5" aria-hidden="true" />}
+                {copied ? "Copied" : "Copy"}
+              </Button>
+            </div>
+            <Alert className="border-warning-text/30 bg-warning-bg" role="status">
+              <CircleAlert className="text-warning-text" aria-hidden="true" />
+              <AlertDescription className="text-foreground">
+                Copy it now: for your safety Hired keeps only a scrambled version and cannot show this link again.
+              </AlertDescription>
+            </Alert>
+            <ul className="list-disc pl-5 text-sm text-text-secondary">
+              <li>Thunderbird: New Calendar, On the Network, paste the link.</li>
+              <li>Google Calendar: Other calendars, +, From URL.</li>
+              <li>Outlook: Add calendar, Subscribe from web.</li>
+              <li>Apple Calendar: File, New Calendar Subscription.</li>
+            </ul>
+          </div>
+        )}
+
+        {!link && user.calendarFeedActive && (
+          <p className="text-sm">Your calendar link is active. Lost it? Create a new one; the old link then stops working.</p>
+        )}
+
+        <div className="flex flex-wrap justify-end gap-2">
+          {user.calendarFeedActive && (
+            <Button variant="ghost" onClick={remove} disabled={working} className="h-10 rounded-lg px-4">
+              Turn off
+            </Button>
+          )}
+          {user.calendarFeedActive ? (
+            <Button variant="outline" onClick={create} disabled={working} className="h-10 rounded-lg px-4">
+              Create a new link
+            </Button>
+          ) : (
+            <Button onClick={create} disabled={working} className="h-10 gap-2 rounded-lg px-4">
+              <CalendarSync className="size-5" aria-hidden="true" />
+              Create calendar link
+            </Button>
+          )}
+        </div>
       </CardContent>
     </Card>
   );

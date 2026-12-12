@@ -18,9 +18,13 @@ CREATE TABLE users (
     -- matches job titles against them, so a new account gets a personal feed before tracking anything.
     -- Stored as one comma-separated list: at most 10 entries of up to 50 characters, checked by AuthService.
     job_interests VARCHAR(600) NULL,
+    -- Calendar subscription: SHA-256 (hex) of the secret in the user's calendar feed URL; NULL = no feed.
+    -- Only the hash is stored, like a password, so a copy of the database cannot be used to read calendars.
+    calendar_token_hash CHAR(64) NULL,
     created_at    TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
-    UNIQUE KEY uk_users_email (email)
+    UNIQUE KEY uk_users_email (email),
+    UNIQUE KEY uk_users_calendar_token_hash (calendar_token_hash)
 ) ENGINE = InnoDB;
 
 CREATE TABLE job_applications (

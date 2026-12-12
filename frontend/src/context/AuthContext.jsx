@@ -48,13 +48,18 @@ export function AuthProvider({ children }) {
     setUser(await authService.updateSharing(shareApplications));
   }
 
+  // Reloads the user after a change made through another service (the calendar link).
+  async function refreshUser() {
+    setUser(await authService.getCurrentUser());
+  }
+
   async function updateJobInterests(jobInterests) {
     setUser(await authService.updateJobInterests(jobInterests));
   }
 
   return (
     <AuthContext.Provider
-      value={{ user, loading, login, register, logout, deleteAccount, updateSharing, updateJobInterests }}
+      value={{ user, loading, login, register, logout, deleteAccount, updateSharing, updateJobInterests, refreshUser }}
     >
       {children}
     </AuthContext.Provider>

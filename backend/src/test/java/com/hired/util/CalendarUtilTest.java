@@ -6,7 +6,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.hired.model.JobApplication;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class CalendarUtilTest {
@@ -61,5 +63,49 @@ class CalendarUtilTest {
         }
         // Unfolding (remove each CRLF + space) gives back the original content.
         assertEquals(content + "\r\n", ics.toString().replace("\r\n ", ""));
+    }
+
+    @Test
+    void feedHasInterviewsAndAllDayFollowUps() {
+        JobApplication interview = application();
+        JobApplication followUp = new JobApplication();
+        followUp.setId(13L);
+        followUp.setCompany("Globex");
+        followUp.setPosition("Java Developer Intern");
+        followUp.setFollowUpDate(LocalDate.of(2026, 12, 31));
+
+        String ics = CalendarUtil.feed(List.of(interview, followUp), NOW_UTC);
+
+        assertTrue(ics.startsWith("BEGIN:VCALENDAR\r\n"));
+        assertTrue(ics.endsWith("END:VCALENDAR\r\n"));
+        assertTrue(ics.contains("\r\nX-WR-CALNAME:Hired\r\n"));
+        assertTrue(ics.contains("\r\nUID:application-12-interview@hired\r\n"));
+        assertTrue(ics.contains("\r\nUID:application-13-follow-up@hired\r\n"));
+        // All day: a DATE start and the next day as the (exclusive) end, also across a year boundary.
+        assertTrue(ics.contains("\r\nDTSTART;VALUE=DATE:20261231\r\nDTEND;VALUE=DATE:20270101\r\n"));
+        assertTrue(ics.contains("\r\nSUMMARY:Follow up: Java Developer Intern at Globex\r\n"));
+        assertEquals(2, ics.split("BEGIN:VEVENT", -1).length - 1);
+    }
+
+    @Test
+    void feedLeavesOutArchivedApplicationsAndNotes() {
+        JobApplication archived = application();
+        archived.setArchivedAt(LocalDateTime.of(2026, 12, 10, 8, 0));
+        JobApplication active = application();
+        active.setId(14L);
+        active.setNotes("Private: salary expectations");
+
+        String ics = CalendarUtil.feed(List.of(archived, active), NOW_UTC);
+
+        assertFalse(ics.contains("application-12-"));
+        assertTrue(ics.contains("application-14-interview@hired"));
+        assertFalse(ics.contains("salary"));
+    }
+
+    @Test
+    void emptyFeedIsStillAValidCalendar() {
+        String ics = CalendarUtil.feed(List.of(), NOW_UTC);
+        assertTrue(ics.contains("BEGIN:VCALENDAR") && ics.contains("END:VCALENDAR"));
+        assertFalse(ics.contains("BEGIN:VEVENT"));
     }
 }

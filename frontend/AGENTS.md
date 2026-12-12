@@ -70,7 +70,7 @@ src/
                    Discover, Welcome
   layouts/         MainLayout (logged-in pages), AuthLayout (login/register)
   services/        api.js (fetch wrapper), authService.js, applicationService.js, aiService.js,
-                   eventService.js, discoverService.js
+                   eventService.js, discoverService.js, calendarService.js
   context/         AuthContext.jsx
   hooks/           useAuth.js
   lib/             utils.js (cn helper), dates.js (date helpers), statuses.js (status list),
@@ -95,7 +95,7 @@ New files go into the matching folder. Ask before adding a new top-level folder 
 | `/insights`              | Insights                 | Logged in                                      |
 | `/discover`              | Discover                 | Logged in (search in `?q=`)                    |
 | `/welcome`               | Welcome                  | Logged in (shown after registering: job interests) |
-| `/account`               | Account                  | Logged in (account menu: change password, job interests, Discover sharing, delete account) |
+| `/account`               | Account                  | Logged in (account menu: change password, job interests, calendar subscription, Discover sharing, delete account) |
 
 ## Talking to the backend
 
