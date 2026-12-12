@@ -1,11 +1,15 @@
 import { LoaderCircle } from "lucide-react";
-import { Navigate, Outlet } from "react-router-dom";
+import { Navigate, Outlet, useLocation } from "react-router-dom";
 import Logo from "@/components/Logo";
 import { useAuth } from "@/hooks/useAuth";
 
-/** Frame for the login and register pages. A user who is already logged in goes to the dashboard. */
+/**
+ * Frame for the login and register pages. A user who is already logged in goes to the dashboard; right after
+ * registering, to the welcome page that asks which jobs they are looking for.
+ */
 export default function AuthLayout() {
   const { user, loading } = useAuth();
+  const location = useLocation();
 
   if (loading) {
     return (
@@ -15,7 +19,7 @@ export default function AuthLayout() {
     );
   }
   if (user) {
-    return <Navigate to="/" replace />;
+    return <Navigate to={location.pathname === "/register" ? "/welcome" : "/"} replace />;
   }
 
   return (

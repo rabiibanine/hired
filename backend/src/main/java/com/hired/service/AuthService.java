@@ -7,7 +7,11 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import java.sql.SQLException;
 import java.sql.SQLIntegrityConstraintViolationException;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.regex.Pattern;
 
 @ApplicationScoped
@@ -106,6 +110,56 @@ public class AuthService {
             throw new ValidationException("Password is incorrect");
         }
         return userDAO.delete(userId);
+    }
+
+    /** Turns Discover sharing on or off and returns the updated user, or null when the user no longer exists. */
+    public User updateSharing(long userId, Boolean share) throws SQLException {
+        if (share == null) {
+            throw new ValidationException("shareApplications must be true or false");
+        }
+        return userDAO.updateShareApplications(userId, share) ? userDAO.findById(userId) : null;
+    }
+
+    /**
+     * Replaces the kinds of jobs the user is looking for and returns the updated user, or null when the user no
+     * longer exists. An empty list clears them.
+     */
+    public User updateJobInterests(long userId, List<?> interests) throws SQLException {
+        return userDAO.updateJobInterests(userId, cleanInterests(interests)) ? userDAO.findById(userId) : null;
+    }
+
+    static final int MAX_INTERESTS = 10;
+    static final int MAX_INTEREST_LENGTH = 50;
+
+    /**
+     * Trims each entry, splits entries that contain commas (they are stored comma-separated), drops empty ones and
+     * case-insensitive duplicates. Package-private and static so it can be unit tested without a database.
+     */
+    static List<String> cleanInterests(List<?> interests) {
+        if (interests == null) {
+            throw new ValidationException("jobInterests must be a list of texts");
+        }
+        List<String> clean = new ArrayList<>();
+        Set<String> seen = new HashSet<>();
+        for (Object entry : interests) {
+            if (!(entry instanceof String)) {
+                throw new ValidationException("jobInterests must be a list of texts");
+            }
+            for (String part : ((String) entry).split(",")) {
+                String interest = part.trim().replaceAll("\\s+", " ");
+                if (interest.isEmpty() || !seen.add(interest.toLowerCase(Locale.ROOT))) {
+                    continue;
+                }
+                if (interest.length() > MAX_INTEREST_LENGTH) {
+                    throw new ValidationException("Each job interest must be at most " + MAX_INTEREST_LENGTH + " characters");
+                }
+                clean.add(interest);
+            }
+        }
+        if (clean.size() > MAX_INTERESTS) {
+            throw new ValidationException("Choose at most " + MAX_INTERESTS + " job interests");
+        }
+        return clean;
     }
 
     // Package-private and static so it can be unit tested without a database.

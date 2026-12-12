@@ -43,8 +43,19 @@ export function AuthProvider({ children }) {
     setUser(null);
   }
 
+  // The backend answers with the updated user, so every page sees the new setting at once.
+  async function updateSharing(shareApplications) {
+    setUser(await authService.updateSharing(shareApplications));
+  }
+
+  async function updateJobInterests(jobInterests) {
+    setUser(await authService.updateJobInterests(jobInterests));
+  }
+
   return (
-    <AuthContext.Provider value={{ user, loading, login, register, logout, deleteAccount }}>
+    <AuthContext.Provider
+      value={{ user, loading, login, register, logout, deleteAccount, updateSharing, updateJobInterests }}
+    >
       {children}
     </AuthContext.Provider>
   );

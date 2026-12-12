@@ -10,8 +10,8 @@ It is a university Java Enterprise Edition course project.
 
 ## Features
 
-- **Account:** register, log in and log out (session-based, the session cookie is HttpOnly). Change your password or delete your account (and all its data) under Account settings.
-- **Applications:** add, view, edit, archive and delete your own job applications. You only ever see your own data.
+- **Account:** register, log in and log out (session-based, the session cookie is HttpOnly). After registering, pick the kinds of jobs you are looking for (Backend, Java, Internship...). Change those, your password, Discover sharing, or delete your account (and all its data) under Account settings.
+- **Applications:** add, view, edit, archive and delete your own job applications. You only ever see your own data (Discover shows anonymous, opt-in job listings only).
 - **Dashboard:**
   - Search, a status filter with a count per status, and sorting (applied date, last status change, company, status).
   - A **List | Board** switch: the board has one column per status, and you drag a card to change its status.
@@ -23,6 +23,7 @@ It is a university Java Enterprise Edition course project.
 - **Insights:** totals, the interview rate, the median time to a first answer, applications by status and per week.
 - **AI import (Google Gemini or OpenRouter, optional):** paste a job posting or a screenshot to prefill the new application form, or paste an email on the edit form to get a suggested status, interview time or follow-up date. Only suggestions: nothing is saved until you click Save.
 - **Follow-up email (same AI, optional):** on an application's page, let AI write a short follow-up that fits its status (checking in, after an interview, about an offer, asking for feedback). Edit it, then copy it or open it in your email app; Hired sends nothing.
+- **Discover:** jobs other Hired users track, ranked for you by a transparent score: how well the title matches the jobs you applied for and your job interests (so a brand-new account gets a personal feed), how often and how quickly the company answers (from everyone's status history), and how new the job is. Each card says why it is shown, and "Add to my applications" opens the form filled in. Search by company or position; full matches come first, then the best fit for you. Sharing is opt-in (Account settings) and anonymous: only company, position and link, and only once at least two people track the same job.
 - **Smart paste (same AI, optional):** press Ctrl+V on any page (outside a text field) with a job posting or an email, or drop a screenshot on the page. A panel shows what it found: a posting opens the new application form filled in (pick one when a screenshot shows several jobs), an email about one of your applications offers its status change, saved only when you click Apply.
 
 ## Tech stack
@@ -73,6 +74,8 @@ Run these from the repository root unless a step says otherwise.
    | ----------------- | ---------- |
    | `demo@hired.test` | `demo1234` |
 
+   The sample data also has five other users (`alex@`, `sam@`, `jordan@`, `taylor@` and `casey@hired.test`, same password) whose shared applications fill the demo account's Discover page.
+
 The Vite dev server forwards every `/api` request to WildFly, so the frontend and backend behave like one site.
 
 ## Everyday commands
@@ -120,6 +123,8 @@ All endpoints are under `http://localhost:8080/hired/api` and send and receive J
 | GET    | `/auth/me`                         | The logged-in user                                                |
 | PUT    | `/auth/password`                   | Change your password                                              |
 | DELETE | `/auth/me`                         | Delete your account and all its data                              |
+| PUT    | `/auth/sharing`                    | Turn anonymous Discover sharing on or off                         |
+| PUT    | `/auth/interests`                  | The kinds of jobs you are looking for                             |
 | GET    | `/applications`                    | Your applications, optional `?status=INTERVIEW`                   |
 | GET    | `/applications/{id}`               | One application                                                   |
 | POST   | `/applications`                    | Add an application                                                |
@@ -130,6 +135,7 @@ All endpoints are under `http://localhost:8080/hired/api` and send and receive J
 | GET    | `/applications/{id}/interview.ics` | The interview as a calendar file                                  |
 | GET    | `/applications/export.csv`         | All your applications as a CSV file                               |
 | GET    | `/events`                          | Status history of your applications, optional `?applicationId=3`  |
+| GET    | `/discover`                        | Jobs other users track, ranked for you, optional `?q=java`        |
 | POST   | `/ai/parse-posting`                | Read a job posting (text or image) into a draft application       |
 | POST   | `/ai/suggest-status`               | Suggest status and date changes from an email                     |
 | POST   | `/ai/classify`                     | Smart paste: is it a job posting, an application email, or neither |

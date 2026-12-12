@@ -2,6 +2,7 @@ package com.hired.model;
 
 import jakarta.json.bind.annotation.JsonbTransient;
 import java.time.LocalDateTime;
+import java.util.List;
 
 public class User {
 
@@ -9,6 +10,8 @@ public class User {
     private String email;
     private String fullName;
     private String passwordHash;
+    private boolean shareApplications;
+    private List<String> jobInterests = List.of();
     private LocalDateTime createdAt;
 
     public User() {
@@ -47,6 +50,22 @@ public class User {
     @JsonbTransient
     public void setPasswordHash(String passwordHash) {
         this.passwordHash = passwordHash;
+    }
+
+    public boolean isShareApplications() {
+        return shareApplications;
+    }
+
+    public void setShareApplications(boolean shareApplications) {
+        this.shareApplications = shareApplications;
+    }
+
+    public List<String> getJobInterests() {
+        return jobInterests;
+    }
+
+    public void setJobInterests(List<String> jobInterests) {
+        this.jobInterests = jobInterests;
     }
 
     public LocalDateTime getCreatedAt() {

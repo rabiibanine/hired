@@ -7,10 +7,12 @@ import Account from "@/pages/Account";
 import ApplicationDetail from "@/pages/ApplicationDetail";
 import ApplicationForm from "@/pages/ApplicationForm";
 import Dashboard from "@/pages/Dashboard";
+import Discover from "@/pages/Discover";
 import Insights from "@/pages/Insights";
 import Login from "@/pages/Login";
 import Register from "@/pages/Register";
 import Upcoming from "@/pages/Upcoming";
+import Welcome from "@/pages/Welcome";
 
 export default function App() {
   return (
@@ -26,6 +28,8 @@ export default function App() {
               <Route path="/" element={<Dashboard />} />
               <Route path="/upcoming" element={<Upcoming />} />
               <Route path="/insights" element={<Insights />} />
+              <Route path="/discover" element={<Discover />} />
+              <Route path="/welcome" element={<Welcome />} />
               <Route path="/account" element={<Account />} />
               {/* Different keys, so going from edit to new starts with a fresh, empty form. */}
               <Route path="/applications/new" element={<ApplicationForm key="new" />} />

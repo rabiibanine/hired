@@ -1,6 +1,7 @@
-import { Check, CircleAlert, KeyRound, Trash2 } from "lucide-react";
+import { Check, CircleAlert, Compass, KeyRound, Target, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import JobInterestsPicker from "@/components/JobInterestsPicker";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
   AlertDialog,
@@ -16,10 +17,11 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import { useAuth } from "@/hooks/useAuth";
 import { changePassword } from "@/services/authService";
 
-/** /account: change the password or delete the account. Opened from the account menu in the top bar. */
+/** /account: change the password, job interests, Discover sharing, or delete the account. Opened from the account menu in the top bar. */
 export default function Account() {
   const { user } = useAuth();
   return (
@@ -31,6 +33,8 @@ export default function Account() {
         </p>
       </div>
       <ChangePasswordCard />
+      <JobInterestsCard />
+      <SharingCard />
       <DeleteAccountCard />
     </div>
   );
@@ -121,6 +125,115 @@ function ChangePasswordCard() {
             </Button>
           </div>
         </form>
+      </CardContent>
+    </Card>
+  );
+}
+
+function JobInterestsCard() {
+  const { user, updateJobInterests } = useAuth();
+  const [interests, setInterests] = useState(user.jobInterests);
+  const [error, setError] = useState("");
+  const [done, setDone] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  function change(next) {
+    setInterests(next);
+    setDone(false);
+  }
+
+  async function handleSubmit(event) {
+    event.preventDefault();
+    setError("");
+    setSaving(true);
+    try {
+      await updateJobInterests(interests);
+      setDone(true);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <Card className="shadow-sm">
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2 font-display text-lg font-semibold">
+          <Target className="size-5 text-text-subtle" aria-hidden="true" />
+          <h2>Job interests</h2>
+        </CardTitle>
+        <CardDescription>
+          The kinds of jobs you are looking for. Discover ranks openings that match them higher, together with the
+          jobs you already track.
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+          {error && (
+            <Alert variant="destructive" className="border-error-border bg-error-bg">
+              <CircleAlert aria-hidden="true" />
+              <AlertDescription>{error}</AlertDescription>
+            </Alert>
+          )}
+          {done && (
+            <Alert className="border-success-text/30 bg-success-bg" role="status">
+              <Check className="text-success-text" aria-hidden="true" />
+              <AlertDescription className="text-foreground">Your job interests were saved.</AlertDescription>
+            </Alert>
+          )}
+          <JobInterestsPicker id="accountJobInterest" value={interests} onChange={change} />
+          <div className="flex justify-end">
+            <Button type="submit" disabled={saving} className="h-10 rounded-lg px-4">
+              {saving ? "Saving..." : "Save interests"}
+            </Button>
+          </div>
+        </form>
+      </CardContent>
+    </Card>
+  );
+}
+
+function SharingCard() {
+  const { user, updateSharing } = useAuth();
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  async function handleChange(checked) {
+    setError("");
+    setSaving(true);
+    try {
+      await updateSharing(checked);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <Card id="sharing" className="shadow-sm">
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2 font-display text-lg font-semibold">
+          <Compass className="size-5 text-text-subtle" aria-hidden="true" />
+          <h2>Discover</h2>
+        </CardTitle>
+        <CardDescription>
+          Help other job seekers find openings. Only the company, position and job link of your applications are
+          shared, never your notes, dates or name, and a job only appears once at least two people track it.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-4">
+        {error && (
+          <Alert variant="destructive" className="border-error-border bg-error-bg">
+            <CircleAlert aria-hidden="true" />
+            <AlertDescription>{error}</AlertDescription>
+          </Alert>
+        )}
+        <Label className="flex cursor-pointer items-center justify-between gap-4 font-normal">
+          <span>Share my applications anonymously</span>
+          <Switch checked={user.shareApplications} onCheckedChange={handleChange} disabled={saving} />
+        </Label>
       </CardContent>
     </Card>
   );

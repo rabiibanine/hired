@@ -14,13 +14,16 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import java.io.IOException;
+import java.util.List;
 import java.util.Map;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
 /**
  * POST /api/auth/register, POST /api/auth/login, POST /api/auth/logout, GET /api/auth/me,
- * PUT /api/auth/password (change password), DELETE /api/auth/me (delete the account).
+ * PUT /api/auth/password (change password), PUT /api/auth/sharing (Discover opt-in),
+ * PUT /api/auth/interests (kinds of jobs the user looks for),
+ * DELETE /api/auth/me (delete the account).
  * AuthenticationFilter lets login and register through; every other path here has a logged-in session.
  */
 @WebServlet("/api/auth/*")
@@ -89,7 +92,9 @@ public class AuthServlet extends HttpServlet {
 
     @Override
     protected void doPut(HttpServletRequest request, HttpServletResponse response) throws IOException {
-        handleAccountChange(request, response, "PUT", "/password");
+        String path = request.getPathInfo();
+        boolean otherPut = "/sharing".equals(path) || "/interests".equals(path);
+        handleAccountChange(request, response, "PUT", otherPut ? path : "/password");
     }
 
     @Override
@@ -97,7 +102,7 @@ public class AuthServlet extends HttpServlet {
         handleAccountChange(request, response, "DELETE", "/me");
     }
 
-    // PUT /password and DELETE /me: the only path each method accepts, with the same error handling as POST.
+    // PUT /password, /sharing and /interests and DELETE /me, with the same error handling as POST.
     private void handleAccountChange(HttpServletRequest request, HttpServletResponse response, String method,
                                      String acceptedPath) throws IOException {
         String path = request.getPathInfo();
@@ -105,6 +110,10 @@ public class AuthServlet extends HttpServlet {
             if (!acceptedPath.equals(path)) {
                 JsonUtil.writeError(response, isKnownPath(path) ? 405 : 404,
                     isKnownPath(path) ? "Method not allowed" : "Not found");
+            } else if ("/sharing".equals(path)) {
+                updateSharing(request, response);
+            } else if ("/interests".equals(path)) {
+                updateJobInterests(request, response);
             } else if ("PUT".equals(method)) {
                 changePassword(request, response);
             } else {
@@ -134,6 +143,34 @@ public class AuthServlet extends HttpServlet {
         response.setStatus(204);
     }
 
+    private void updateSharing(HttpServletRequest request, HttpServletResponse response) throws Exception {
+        Map<String, Object> body = readBody(request);
+        Object value = body.get("shareApplications");
+        HttpSession session = request.getSession(false);
+        User user = authService.updateSharing((Long) session.getAttribute("userId"),
+            value instanceof Boolean ? (Boolean) value : null);
+        if (user == null) {
+            session.invalidate();
+            JsonUtil.writeError(response, 401, "Not logged in");
+            return;
+        }
+        JsonUtil.write(response, 200, user);
+    }
+
+    private void updateJobInterests(HttpServletRequest request, HttpServletResponse response) throws Exception {
+        Map<String, Object> body = readBody(request);
+        Object value = body.get("jobInterests");
+        HttpSession session = request.getSession(false);
+        User user = authService.updateJobInterests((Long) session.getAttribute("userId"),
+            value instanceof List ? (List<?>) value : null);
+        if (user == null) {
+            session.invalidate();
+            JsonUtil.writeError(response, 401, "Not logged in");
+            return;
+        }
+        JsonUtil.write(response, 200, user);
+    }
+
     private void deleteAccount(HttpServletRequest request, HttpServletResponse response) throws Exception {
         Map<String, Object> body = readBody(request);
         HttpSession session = request.getSession(false);
@@ -149,7 +186,8 @@ public class AuthServlet extends HttpServlet {
 
     private boolean isKnownPath(String path) {
         return "/register".equals(path) || "/login".equals(path) || "/logout".equals(path)
-            || "/me".equals(path) || "/password".equals(path);
+            || "/me".equals(path) || "/password".equals(path) || "/sharing".equals(path)
+            || "/interests".equals(path);
     }
 
     private void register(HttpServletRequest request, HttpServletResponse response) throws Exception {
