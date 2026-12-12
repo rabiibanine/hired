@@ -61,14 +61,15 @@ Read `branding/BRAND.md` before any UI work. Non-negotiables:
 
 ```
 src/
-  components/      Navbar, ApplicationCard, StatusBadge, ProtectedRoute, Logo
+  components/      Navbar, BottomNav, ApplicationCard, AddToCalendarLink, NeedsAttention, StatusBadge,
+                   ProtectedRoute, Logo
   components/ui/   shadcn components (generated)
-  pages/           Login, Register, Dashboard, ApplicationForm
+  pages/           Login, Register, Dashboard, ApplicationForm, Upcoming
   layouts/         MainLayout (logged-in pages), AuthLayout (login/register)
   services/        api.js (fetch wrapper), authService.js, applicationService.js
   context/         AuthContext.jsx
   hooks/           useAuth.js
-  lib/utils.js     cn helper
+  lib/             utils.js (cn helper), dates.js (date helpers), statuses.js (status list)
 ```
 
 New files go into the matching folder. Ask before adding a new top-level folder in `src/`.
@@ -82,6 +83,7 @@ New files go into the matching folder. Ask before adding a new top-level folder 
 | `/`                      | Dashboard                | Logged in                                      |
 | `/applications/new`      | ApplicationForm (create) | Logged in                                      |
 | `/applications/:id/edit` | ApplicationForm (edit)   | Logged in                                      |
+| `/upcoming`              | Upcoming                 | Logged in                                      |
 
 ## Talking to the backend
 

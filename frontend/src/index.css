@@ -205,5 +205,8 @@
     }
   html {
     @apply font-sans;
+    /* Always reserve the scrollbar's space, so centered pages do not shift sideways when switching
+       between a page that scrolls (Applications) and one that does not (a short Upcoming list). */
+    scrollbar-gutter: stable;
     }
 }

@@ -44,3 +44,16 @@ export function relativeDays(days) {
   if (days === -1) return "yesterday";
   return days > 0 ? `in ${days} days` : `${-days} days ago`;
 }
+
+// "2026-12-15T14:30:00" -> "2:30 PM"
+export function formatTime(isoDateTime) {
+  const [hours, minutes] = isoDateTime.slice(11, 16).split(":").map(Number);
+  const date = new Date();
+  date.setHours(hours, minutes);
+  return date.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+}
+
+// "2026-12-15" (or a date and time) -> "Tue, Dec 15"
+export function formatDay(isoDate) {
+  return parseDate(isoDate).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
+}

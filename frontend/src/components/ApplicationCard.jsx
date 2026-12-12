@@ -1,6 +1,7 @@
-import { BellRing, CalendarClock, CalendarDays, CalendarPlus, ExternalLink, Pencil, Trash2 } from "lucide-react";
+import { BellRing, CalendarClock, CalendarDays, ExternalLink, Pencil, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import AddToCalendarLink from "@/components/AddToCalendarLink";
 import StatusBadge from "@/components/StatusBadge";
 import {
   AlertDialog,
@@ -75,13 +76,7 @@ export default function ApplicationCard({ application, onDelete }) {
                   <CalendarClock className="size-4 text-text-subtle" aria-hidden="true" />
                   Interview {formatDateTime(application.interviewAt)}
                 </span>
-                {/* A plain download link, not a fetch: the browser saves the .ics file and the session
-                    cookie goes along, like with any other /api request. */}
-                <a href={`/api/applications/${application.id}/interview.ics`} download className={LINK_CLASS}>
-                  <CalendarPlus className="size-4" aria-hidden="true" />
-                  Add to calendar
-                  <span className="sr-only">: interview for {name}</span>
-                </a>
+                <AddToCalendarLink application={application} />
               </>
             )}
             {application.followUpDate && (

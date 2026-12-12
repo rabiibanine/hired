@@ -59,9 +59,17 @@ export default function NeedsAttention({ applications }) {
     <section aria-labelledby="needs-attention-title">
       <Card className="gap-0 py-0 shadow-sm">
         <CardContent className="px-0">
-          <h2 id="needs-attention-title" className="px-5 pt-4 pb-2 font-display text-lg font-semibold">
-            Needs attention
-          </h2>
+          <div className="flex items-center justify-between gap-4 px-5 pt-4 pb-2">
+            <h2 id="needs-attention-title" className="font-display text-lg font-semibold">
+              Needs attention
+            </h2>
+            <Link
+              to="/upcoming"
+              className="rounded-sm text-sm font-medium text-coral-text underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            >
+              See all upcoming
+            </Link>
+          </div>
           <ul className="divide-y divide-border">
             {items.map((item) => {
               const Icon = item.icon;

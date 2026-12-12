@@ -7,6 +7,7 @@ import ApplicationForm from "@/pages/ApplicationForm";
 import Dashboard from "@/pages/Dashboard";
 import Login from "@/pages/Login";
 import Register from "@/pages/Register";
+import Upcoming from "@/pages/Upcoming";
 
 export default function App() {
   return (
@@ -20,6 +21,7 @@ export default function App() {
           <Route element={<ProtectedRoute />}>
             <Route element={<MainLayout />}>
               <Route path="/" element={<Dashboard />} />
+              <Route path="/upcoming" element={<Upcoming />} />
               {/* Different keys, so going from edit to new starts with a fresh, empty form. */}
               <Route path="/applications/new" element={<ApplicationForm key="new" />} />
               <Route path="/applications/:id/edit" element={<ApplicationForm key="edit" />} />
