@@ -1,6 +1,7 @@
 import { Outlet } from "react-router-dom";
 import BottomNav from "@/components/BottomNav";
 import Navbar from "@/components/Navbar";
+import SmartPaste from "@/components/SmartPaste";
 
 /** Frame for logged-in pages: top bar, page content, and the floating navigation at the bottom. */
 export default function MainLayout() {
@@ -12,6 +13,7 @@ export default function MainLayout() {
         <Outlet />
       </main>
       <BottomNav />
+      <SmartPaste />
     </div>
   );
 }

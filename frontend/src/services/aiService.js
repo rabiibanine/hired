@@ -15,3 +15,8 @@ export function suggestStatus(applicationId, text) {
     body: { applicationId: Number(applicationId), text, today: todayIso() },
   });
 }
+
+// Smart paste: pass either { text } or { imageBase64, mimeType }. The answer says what it is (docs/API.md).
+export function classify(input) {
+  return apiRequest("/ai/classify", { method: "POST", body: { ...input, today: todayIso() } });
+}

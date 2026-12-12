@@ -63,7 +63,7 @@ Read `branding/BRAND.md` before any UI work. Non-negotiables:
 src/
   components/      Navbar, BottomNav, ApplicationCard, AddToCalendarLink, NeedsAttention, StatusBadge,
                    ProtectedRoute, Logo, AiImport, EmailSuggestion, CollapsibleCard,
-                   DeleteApplicationButton, ApplicationBoard, BoardCard
+                   DeleteApplicationButton, ApplicationBoard, BoardCard, SmartPaste
   components/ui/   shadcn components (generated)
   pages/           Login, Register, Account, Dashboard, ApplicationDetail, ApplicationForm, Upcoming, Insights
   layouts/         MainLayout (logged-in pages), AuthLayout (login/register)
@@ -73,7 +73,8 @@ src/
   hooks/           useAuth.js
   lib/             utils.js (cn helper), dates.js (date helpers), statuses.js (status list),
                    timeline.js (status history -> timeline steps, days to first answer),
-                   sorting.js (dashboard sort options), board.js (board columns)
+                   sorting.js (dashboard sort options), board.js (board columns),
+                   images.js (screenshot checks, Base64), suggestions.js (AI suggestion -> form changes)
 ```
 
 New files go into the matching folder. Ask before adding a new top-level folder in `src/`.

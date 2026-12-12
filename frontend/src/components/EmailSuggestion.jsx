@@ -7,23 +7,8 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { formatDate, formatDateTime } from "@/lib/dates";
 import { findStatus } from "@/lib/statuses";
+import { changesFrom } from "@/lib/suggestions";
 import { suggestStatus } from "@/services/aiService";
-
-// The suggested values that differ from the form, as form fields (the date-and-time input has no seconds).
-function changesFrom(suggestion, form) {
-  const changes = {};
-  if (suggestion.status && suggestion.status !== form.status) {
-    changes.status = suggestion.status;
-  }
-  const interviewAt = suggestion.interviewAt?.slice(0, 16);
-  if (interviewAt && interviewAt !== form.interviewAt) {
-    changes.interviewAt = interviewAt;
-  }
-  if (suggestion.followUpDate && suggestion.followUpDate !== form.followUpDate) {
-    changes.followUpDate = suggestion.followUpDate;
-  }
-  return changes;
-}
 
 /**
  * "Update from email" on the edit form: paste an email from the company and get a suggested status,

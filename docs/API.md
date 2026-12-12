@@ -241,6 +241,28 @@ Response `200`. A `null` field means "no change suggested"; `reason` is one sent
 
 Errors: `404` when the application does not exist or belongs to another user; `400` for a missing text or an `applicationId` that is not a positive whole number.
 
+### POST /api/ai/classify
+
+Smart paste: works out whether pasted text or a dropped screenshot is a job posting, an email about one of the user's applications, or neither. Same body as `parse-posting` (exactly one of `text` or `imageBase64`, same limits). The user's active (not archived) applications are listed in the prompt so an email can be matched to one of them.
+
+Response `200`, always with all four fields:
+
+```json
+{ "kind": "POSTING", "drafts": [{ "company": "Hooli", "position": "Junior Data Engineer", "jobUrl": "https://hooli.example/jobs/88",
+  "appliedDate": null, "notes": "Berlin (hybrid). Python, SQL. Apply by Jan 10." }], "applicationId": null, "suggestion": null }
+
+{ "kind": "EMAIL", "drafts": [], "applicationId": 1,
+  "suggestion": { "status": "OFFER", "interviewAt": null, "followUpDate": "2026-12-19", "reason": "Acme made an offer..." } }
+
+{ "kind": "OTHER", "drafts": [], "applicationId": null, "suggestion": null }
+```
+
+- `POSTING`: `drafts` has one entry per job found (at most 10, e.g. a screenshot of a job board), each like the `parse-posting` response.
+- `EMAIL`: `applicationId` is one of the user's own applications, or `null` when none matches (an id from the model that is not the user's is dropped). `suggestion` is like the `suggest-status` response, or `null`.
+- `OTHER`: anything else, also when no usable posting was found.
+
+Nothing is saved. Errors: the same as `parse-posting`.
+
 ## Not in the MVP
 
 - Dashboard counts per status, the "Needs attention" list and search are computed in the frontend from `GET /api/applications`. There is no stats or search endpoint.
@@ -251,6 +273,7 @@ Errors: `404` when the application does not exist or belongs to another user; `4
 - 2026-12-11: `interviewAt` and `followUpDate` on JobApplication; `GET /api/applications/{id}/interview.ics`.
 - 2026-12-13: `POST /api/ai/parse-posting` and `POST /api/ai/suggest-status`.
 - 2026-12-13: status history: `application_events` table, `GET /api/events`, `statusChangedAt` on JobApplication.
+- 2026-12-13: `POST /api/ai/classify` (smart paste).
 - 2026-12-13: `GET /api/applications/export.csv`.
 - 2026-12-13: `PUT /api/auth/password` and `DELETE /api/auth/me`.
 - 2026-12-13: archiving: `archivedAt` on JobApplication, `POST` and `DELETE /api/applications/{id}/archive`.

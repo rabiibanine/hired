@@ -5,11 +5,15 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import com.hired.model.ApplicationDraft;
+import com.hired.model.JobApplication;
 import com.hired.model.JobStatus;
+import com.hired.model.SmartPasteResult;
 import com.hired.model.StatusSuggestion;
 import java.time.LocalDate;
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
@@ -99,5 +103,72 @@ class AiServiceTest {
     void todayFallsBackToServerDate() {
         assertEquals(LocalDate.of(2026, 12, 12), AiService.parseToday("2026-12-12"));
         assertEquals(LocalDate.now(), AiService.parseToday("garbage"));
+    }
+
+    private static List<JobApplication> apps() {
+        JobApplication app = new JobApplication();
+        app.setId(7L);
+        app.setCompany("Acme");
+        return List.of(app);
+    }
+
+    @Test
+    void classifyKeepsValidPostingsOnly() {
+        Map<String, Object> first = new HashMap<>();
+        first.put("company", "Acme");
+        first.put("position", "Developer");
+        Map<String, Object> empty = new HashMap<>();
+        Map<String, Object> answer = new HashMap<>();
+        answer.put("kind", "POSTING");
+        answer.put("postings", List.of(first, empty));
+
+        SmartPasteResult result = AiService.toResult(answer, apps());
+
+        assertEquals("POSTING", result.getKind());
+        assertEquals(1, result.getDrafts().size());
+        assertEquals("Acme", result.getDrafts().get(0).getCompany());
+    }
+
+    @Test
+    void classifyWithoutUsablePostingsIsOther() {
+        Map<String, Object> answer = new HashMap<>();
+        answer.put("kind", "POSTING");
+        answer.put("postings", List.of(new HashMap<>()));
+        assertEquals("OTHER", AiService.toResult(answer, apps()).getKind());
+    }
+
+    @Test
+    void classifyEmailOnlyMatchesTheUsersOwnApplications() {
+        Map<String, Object> suggestion = new HashMap<>();
+        suggestion.put("status", "OFFER");
+        suggestion.put("reason", "You got an offer.");
+        Map<String, Object> answer = new HashMap<>();
+        answer.put("kind", "EMAIL");
+        answer.put("applicationId", new BigDecimal(7));
+        answer.put("suggestion", suggestion);
+
+        SmartPasteResult mine = AiService.toResult(answer, apps());
+        assertEquals(7L, mine.getApplicationId());
+        assertEquals(JobStatus.OFFER, mine.getSuggestion().getStatus());
+
+        // An id the model made up, or one belonging to another user, is never passed on.
+        answer.put("applicationId", new BigDecimal(99));
+        SmartPasteResult other = AiService.toResult(answer, apps());
+        assertEquals("EMAIL", other.getKind());
+        assertNull(other.getApplicationId());
+    }
+
+    @Test
+    void classifyUnknownKindIsOther() {
+        Map<String, Object> answer = new HashMap<>();
+        answer.put("kind", "RECIPE");
+        assertEquals("OTHER", AiService.toResult(answer, apps()).getKind());
+    }
+
+    @Test
+    void classifyNeedsExactlyOneInput() {
+        AiService service = new AiService();
+        assertThrows(ValidationException.class, () -> service.classify(1, null, null, null, null));
+        assertThrows(ValidationException.class, () -> service.classify(1, "text", "aGVsbG8=", "image/png", null));
     }
 }
