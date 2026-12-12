@@ -20,7 +20,8 @@ import java.util.logging.Logger;
 
 /**
  * POST /api/ai/parse-posting (job posting text or screenshot -> draft application) and
- * POST /api/ai/suggest-status (email about an application -> suggested status change).
+ * POST /api/ai/suggest-status (email about an application -> suggested status change) and
+ * POST /api/ai/classify (smart paste: works out whether text or a screenshot is a posting or an email).
  * Both only return a suggestion; nothing is saved. AuthenticationFilter guarantees a logged-in user.
  */
 @WebServlet("/api/ai/*")
@@ -37,7 +38,8 @@ public class AiServlet extends HttpServlet {
             throws ServletException, IOException {
         if ("POST".equals(request.getMethod())) {
             super.service(request, response);
-        } else if ("/parse-posting".equals(request.getPathInfo()) || "/suggest-status".equals(request.getPathInfo())) {
+        } else if ("/parse-posting".equals(request.getPathInfo()) || "/suggest-status".equals(request.getPathInfo())
+                || "/classify".equals(request.getPathInfo())) {
             JsonUtil.writeError(response, 405, "Method not allowed");
         } else {
             JsonUtil.writeError(response, 404, "Not found");
@@ -52,6 +54,8 @@ public class AiServlet extends HttpServlet {
                 parsePosting(request, response);
             } else if ("/suggest-status".equals(path)) {
                 suggestStatus(request, response);
+            } else if ("/classify".equals(path)) {
+                classify(request, response);
             } else {
                 JsonUtil.writeError(response, 404, "Not found");
             }
@@ -85,6 +89,12 @@ public class AiServlet extends HttpServlet {
             return;
         }
         JsonUtil.write(response, 200, suggestion);
+    }
+
+    private void classify(HttpServletRequest request, HttpServletResponse response) throws Exception {
+        Map<String, Object> body = readBody(request);
+        JsonUtil.write(response, 200, service.classify(userId(request), getString(body, "text"),
+            getString(body, "imageBase64"), getString(body, "mimeType"), getString(body, "today")));
     }
 
     // The filter has already checked that the session and userId exist.

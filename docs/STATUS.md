@@ -12,10 +12,11 @@ How to use this file (agents and humans):
 
 ## Next, in order
 
-Magic features: smart paste anywhere (paste a job posting, email or screenshot on any page).
+Both magic features are done. Next: the team's own suggestion (to be discussed).
 
 ## Done
 
+- [x] Smart paste: Ctrl+V of text or a screenshot (outside text fields) or dropping an image on any logged-in page; `POST /api/ai/classify`; panel offers "Create application" (pick one of several jobs) or the matched application's status change (Apply saves). 29 unit tests.
 - [x] Kanban board: List | Board toggle on the dashboard (`?view=board`), one column per status, drag a card (or use its "Move to" menu) to change the status; the card moves at once and moves back if saving fails.
 - [x] CSV export (`GET /api/applications/export.csv`, Export CSV button on the dashboard; all applications incl. archived; Excel-friendly UTF-8, formula cells defused). 24 unit tests.
 - [x] Account settings (`/account`, from the account menu): change password (`PUT /api/auth/password`, new session id afterwards) and delete account (`DELETE /api/auth/me`, password required, cascades to all data). 20 unit tests.

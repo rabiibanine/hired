@@ -1,3 +1,4 @@
+import { toFormValues } from "@/lib/suggestions";
 import { apiRequest } from "@/services/api";
 
 // Paths and bodies follow docs/API.md. The backend only ever returns the logged-in user's applications.
@@ -32,16 +33,12 @@ export function restoreApplication(id) {
   return apiRequest(`/applications/${encodeURIComponent(id)}/archive`, { method: "DELETE" });
 }
 
-// Used by the board: PUT replaces every field, so the other writable fields are sent back as they are.
+// PUT replaces every field, so the fields that do not change are sent back as they are.
+export function updateFields(application, changes) {
+  return updateApplication(application.id, { ...toFormValues(application), ...changes });
+}
+
+// Used by the board.
 export function changeStatus(application, status) {
-  return updateApplication(application.id, {
-    company: application.company,
-    position: application.position,
-    jobUrl: application.jobUrl ?? "",
-    status,
-    appliedDate: application.appliedDate ?? "",
-    interviewAt: application.interviewAt ? application.interviewAt.slice(0, 16) : "",
-    followUpDate: application.followUpDate ?? "",
-    notes: application.notes ?? "",
-  });
+  return updateFields(application, { status });
 }

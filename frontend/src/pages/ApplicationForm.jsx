@@ -1,6 +1,6 @@
 import { ArrowLeft, CircleAlert, LoaderCircle, Sparkles } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import AiImport from "@/components/AiImport";
 import EmailSuggestion from "@/components/EmailSuggestion";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -12,6 +12,7 @@ import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { Textarea } from "@/components/ui/textarea";
 import { todayIso } from "@/lib/dates";
 import { STATUSES } from "@/lib/statuses";
+import { toFormValues } from "@/lib/suggestions";
 import { createApplication, getApplication, updateApplication } from "@/services/applicationService";
 
 const EMPTY_FORM = {
@@ -47,18 +48,8 @@ export default function ApplicationForm() {
     getApplication(id)
       .then((app) => {
         if (!ignore) {
-          // The API sends null for empty optional fields; inputs need "" instead.
-          setForm({
-            company: app.company,
-            position: app.position,
-            jobUrl: app.jobUrl ?? "",
-            status: app.status,
-            appliedDate: app.appliedDate ?? "",
-            // The API includes seconds ("2026-12-15T14:30:00"); the date-and-time input wants "2026-12-15T14:30".
-            interviewAt: app.interviewAt ? app.interviewAt.slice(0, 16) : "",
-            followUpDate: app.followUpDate ?? "",
-            notes: app.notes ?? "",
-          });
+          // The API sends null for empty optional fields and seconds in times; the inputs need "" and no seconds.
+          setForm(toFormValues(app));
         }
       })
       .catch((err) => {
@@ -93,6 +84,15 @@ export default function ApplicationForm() {
       return next;
     });
     setAiFilled(filled.map((field) => labels[field]));
+  }
+
+  // Smart paste opens this page with a draft in the navigation state. It is applied once per navigation
+  // (location.key), during render, the way React recommends adjusting state when the input changes.
+  const location = useLocation();
+  const [draftKey, setDraftKey] = useState(null);
+  if (!isEdit && location.state?.draft && location.key !== draftKey) {
+    setDraftKey(location.key);
+    applyDraft(location.state.draft);
   }
 
   function applySuggestion(changes) {
