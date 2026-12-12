@@ -114,6 +114,7 @@ All endpoints are under `http://localhost:8080/hired/api` and send and receive J
 
 ## Troubleshooting
 
+- **"Something went wrong" on every page after pulling (database created before 2026-12-13).** Your database lacks the status history table. Keep your data by running `docker compose exec -T mysql sh -c 'MYSQL_PWD="$MYSQL_PASSWORD" mysql -u "$MYSQL_USER" hired' < database/migrations/001_application_events.sql`, or start over with `docker compose down -v` and `docker compose up -d` (deletes all data).
 - **Port 3306, 8080 or 5173 is already in use.** Another MySQL, WildFly or dev server is running. Stop it, or check with `docker compose ps` whether the containers are already up.
 - **The page shows "Cannot reach the server".** The backend is not running or still starting. Check `docker compose ps` and `docker compose logs -f wildfly`; it is ready once the log says `Deployed "hired.war"`.
 - **Every request fails after changing the passwords in `.env`.** MySQL only reads the credentials and runs the SQL scripts when its data volume is empty, so the old password is still active and the backend cannot connect. Run `docker compose down -v` and `docker compose up -d` to start over (this deletes all data).

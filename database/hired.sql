@@ -35,3 +35,16 @@ CREATE TABLE job_applications (
     CONSTRAINT fk_job_applications_user
         FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
 ) ENGINE = InnoDB;
+
+-- Status history: one row each time an application gets a status (when it is created and whenever the
+-- status changes). Rows are written by the backend, in the same transaction as the application itself.
+CREATE TABLE application_events (
+    id             BIGINT    NOT NULL AUTO_INCREMENT,
+    application_id BIGINT    NOT NULL,
+    status         ENUM ('APPLIED', 'INTERVIEW', 'OFFER', 'REJECTED') NOT NULL,
+    changed_at     TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    -- No user_id here: queries join job_applications and filter on its user_id.
+    CONSTRAINT fk_application_events_application
+        FOREIGN KEY (application_id) REFERENCES job_applications (id) ON DELETE CASCADE
+) ENGINE = InnoDB;

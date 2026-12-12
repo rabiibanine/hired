@@ -20,6 +20,8 @@ public class JobApplication {
     private String notes;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
+    // When the current status was set (latest row in application_events). Read-only.
+    private LocalDateTime statusChangedAt;
 
     public JobApplication() {
     }
@@ -110,5 +112,13 @@ public class JobApplication {
 
     public void setUpdatedAt(LocalDateTime updatedAt) {
         this.updatedAt = updatedAt;
+    }
+
+    public LocalDateTime getStatusChangedAt() {
+        return statusChangedAt;
+    }
+
+    public void setStatusChangedAt(LocalDateTime statusChangedAt) {
+        this.statusChangedAt = statusChangedAt;
     }
 }
