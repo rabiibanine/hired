@@ -63,7 +63,8 @@ Read `branding/BRAND.md` before any UI work. Non-negotiables:
 src/
   components/      Navbar, BottomNav, ApplicationCard, AddToCalendarLink, NeedsAttention, StatusBadge,
                    ProtectedRoute, Logo, AiImport, EmailSuggestion, CollapsibleCard,
-                   DeleteApplicationButton, ApplicationBoard, BoardCard, SmartPaste
+                   DeleteApplicationButton, ApplicationBoard, BoardCard, SmartPaste,
+                   FollowUpDraft, AiNotice
   components/ui/   shadcn components (generated)
   pages/           Login, Register, Account, Dashboard, ApplicationDetail, ApplicationForm, Upcoming, Insights
   layouts/         MainLayout (logged-in pages), AuthLayout (login/register)

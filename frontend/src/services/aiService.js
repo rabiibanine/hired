@@ -20,3 +20,10 @@ export function suggestStatus(applicationId, text) {
 export function classify(input) {
   return apiRequest("/ai/classify", { method: "POST", body: { ...input, today: todayIso() } });
 }
+
+export function draftFollowUp(applicationId) {
+  return apiRequest("/ai/draft-follow-up", {
+    method: "POST",
+    body: { applicationId: Number(applicationId), today: todayIso() },
+  });
+}

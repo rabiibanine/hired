@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import com.hired.model.ApplicationDraft;
+import com.hired.model.FollowUpDraft;
 import com.hired.model.JobApplication;
 import com.hired.model.JobStatus;
 import com.hired.model.SmartPasteResult;
@@ -170,5 +171,24 @@ class AiServiceTest {
         AiService service = new AiService();
         assertThrows(ValidationException.class, () -> service.classify(1, null, null, null, null));
         assertThrows(ValidationException.class, () -> service.classify(1, "text", "aGVsbG8=", "image/png", null));
+    }
+
+    @Test
+    void followUpIsTrimmedAndLimited() {
+        Map<String, Object> answer = new HashMap<>();
+        answer.put("subject", "  Following up on my application ");
+        answer.put("body", "x".repeat(4000));
+
+        FollowUpDraft draft = AiService.toFollowUp(answer);
+
+        assertEquals("Following up on my application", draft.getSubject());
+        assertEquals(3000, draft.getBody().length());
+    }
+
+    @Test
+    void followUpWithoutTextHasNullFields() {
+        FollowUpDraft draft = AiService.toFollowUp(Map.of("subject", " "));
+        assertNull(draft.getSubject());
+        assertNull(draft.getBody());
     }
 }

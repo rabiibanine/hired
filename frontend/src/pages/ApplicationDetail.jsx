@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import AddToCalendarLink from "@/components/AddToCalendarLink";
 import DeleteApplicationButton from "@/components/DeleteApplicationButton";
+import FollowUpDraft from "@/components/FollowUpDraft";
 import StatusBadge from "@/components/StatusBadge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -187,6 +188,8 @@ export default function ApplicationDetail() {
               </div>
             </CardContent>
           </Card>
+
+          <FollowUpDraft application={application} />
 
           <Timeline steps={buildTimeline(application, events)} />
         </>

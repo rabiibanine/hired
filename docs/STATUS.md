@@ -12,10 +12,14 @@ How to use this file (agents and humans):
 
 ## Next, in order
 
-Both magic features are done. Next: the team's own suggestion (to be discussed).
+1. A feed/recommendation feature (professor's suggestion; idea: suggest jobs other users track). To be designed.
+2. Then decide on the live calendar feed and email sync (details first).
+
+Dropped: interview prep, .eml drop, adding several applications at once.
 
 ## Done
 
+- [x] Follow-up email draft: "Follow-up email" card on the detail page (`POST /api/ai/draft-follow-up`), purpose by status, editable, Copy and Open in email app. AI privacy note shared (`AiNotice`), now provider-neutral. 39 unit tests.
 - [x] AI providers: Gemini or OpenRouter (`AI_PROVIDER`), optional fallback to the other (`AI_FALLBACK`) when one hits its limit or is down. 37 unit tests. Checked live: every AI endpoint on OpenRouter (text and screenshot), and Gemini failing over to OpenRouter.
 - [x] Smart paste: Ctrl+V of text or a screenshot (outside text fields) or dropping an image on any logged-in page; `POST /api/ai/classify`; panel offers "Create application" (pick one of several jobs) or the matched application's status change (Apply saves). 29 unit tests.
 - [x] Kanban board: List | Board toggle on the dashboard (`?view=board`), one column per status, drag a card (or use its "Move to" menu) to change the status; the card moves at once and moves back if saving fails.

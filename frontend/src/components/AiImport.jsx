@@ -1,6 +1,7 @@
 import { CircleAlert, ImagePlus, LoaderCircle, Sparkles, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import AiNotice from "@/components/AiNotice";
 import CollapsibleCard from "@/components/CollapsibleCard";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -155,10 +156,7 @@ export default function AiImport({ onDraft }) {
           />
         </div>
 
-        <p className="text-xs text-text-subtle">
-          Sent to Google Gemini. Its free tier may use what you send to improve Google products, so do not
-          paste private information.
-        </p>
+        <AiNotice>, so do not paste private information.</AiNotice>
     </CollapsibleCard>
   );
 }
