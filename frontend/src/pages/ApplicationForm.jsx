@@ -39,6 +39,8 @@ export default function ApplicationForm() {
   const [submitting, setSubmitting] = useState(false);
   // Labels of the fields the AI import just filled, so the user knows what to check.
   const [aiFilled, setAiFilled] = useState([]);
+  // Where the prefilled fields came from, for the notice: "by AI" or "from Discover".
+  const [filledBy, setFilledBy] = useState("by AI");
 
   useEffect(() => {
     if (!isEdit) {
@@ -72,8 +74,8 @@ export default function ApplicationForm() {
     setForm((current) => ({ ...current, [name]: value }));
   }
 
-  // Only the fields the AI found are replaced; everything else the user typed stays.
-  function applyDraft(draft) {
+  // Only the fields the AI (or Discover) found are replaced; everything else the user typed stays.
+  function applyDraft(draft, source = "by AI") {
     const labels = { company: "Company", position: "Position", jobUrl: "Job posting link", appliedDate: "Applied on", notes: "Notes" };
     const filled = Object.keys(labels).filter((field) => draft[field]);
     setForm((current) => {
@@ -84,15 +86,16 @@ export default function ApplicationForm() {
       return next;
     });
     setAiFilled(filled.map((field) => labels[field]));
+    setFilledBy(source);
   }
 
-  // Smart paste opens this page with a draft in the navigation state. It is applied once per navigation
+  // Smart paste and Discover open this page with a draft in the navigation state. It is applied once per navigation
   // (location.key), during render, the way React recommends adjusting state when the input changes.
   const location = useLocation();
   const [draftKey, setDraftKey] = useState(null);
   if (!isEdit && location.state?.draft && location.key !== draftKey) {
     setDraftKey(location.key);
-    applyDraft(location.state.draft);
+    applyDraft(location.state.draft, location.state.filledBy);
   }
 
   function applySuggestion(changes) {
@@ -135,7 +138,7 @@ export default function ApplicationForm() {
         {isEdit ? "Back to application" : "Back to applications"}
       </Button>
 
-      {!isEdit && <AiImport onDraft={applyDraft} />}
+      {!isEdit && <AiImport onDraft={(draft) => applyDraft(draft)} />}
       {isEdit && !loading && !loadError && <EmailSuggestion applicationId={id} form={form} onApply={applySuggestion} />}
 
       <Card className="shadow-sm">
@@ -176,7 +179,7 @@ export default function ApplicationForm() {
                 <Alert className="border-coral-tint-border bg-coral-tint" role="status">
                   <Sparkles className="text-coral-text" aria-hidden="true" />
                   <AlertDescription className="text-foreground">
-                    Filled in by AI: {aiFilled.join(", ")}. Check them before saving.
+                    Filled in {filledBy}: {aiFilled.join(", ")}. Check them before saving.
                   </AlertDescription>
                 </Alert>
               )}

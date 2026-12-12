@@ -33,8 +33,8 @@ Request flow: `AuthenticationFilter` -> Servlet -> Service -> DAO -> MySQL.
 | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
 | `com.hired.controller` | Servlets. Parse the request, call the service, write the JSON response. No SQL, no business rules.                               |
 | `com.hired.service`    | Business rules and validation. No servlet API classes (no `HttpServletRequest`). `AiService` builds prompts and checks AI answers through the `AiClient` interface; `GeminiClient` and `OpenRouterClient` are the only classes that call an AI provider (JDK `HttpClient`), and `AiClientProducer` picks one (plus `FallbackAiClient`) from `.env`. |
-| `com.hired.dao`        | JDBC only. One DAO per table, maps rows to and from model objects. No business rules.                                            |
-| `com.hired.model`      | Plain JavaBeans: `User`, `JobApplication`, `ApplicationDraft`, `StatusSuggestion`, enum `JobStatus`. Public no-arg constructor, getters and setters (JSON-B needs them). |
+| `com.hired.dao`        | JDBC only. One DAO per table, maps rows to and from model objects. No business rules. `DiscoverDAO` is the one read-only DAO across tables (see Database). |
+| `com.hired.model`      | Plain JavaBeans: `User`, `JobApplication`, `ApplicationDraft`, `StatusSuggestion`, `DiscoverJob`, enum `JobStatus`. Public no-arg constructor, getters and setters (JSON-B needs them). |
 | `com.hired.filter`     | `AuthenticationFilter`.                                                                                                          |
 | `com.hired.util`       | `JsonUtil` (JSON-B helpers), `PasswordUtil` (PBKDF2).                                                                            |
 
@@ -114,6 +114,7 @@ public class JobApplicationServlet extends HttpServlet {
 - Schema source of truth: `database/hired.sql`. A schema change updates `hired.sql` and the data model in `docs/API.md` together.
 - Tables: `users`, `job_applications`, `application_events` (status history: no `user_id`, so reads join `job_applications` and filter on its `user_id`; written by `JobApplicationDAO` in the same transaction through `ApplicationEventDAO.insert(conn, ...)`). Table and column names are snake_case; Java names are camelCase; the DAO maps between them.
 - Every `job_applications` query includes `user_id = ?`, including get, update and delete by id. A row that exists but belongs to someone else is treated as not found (404).
+- Exception: `DiscoverDAO` (read-only, across tables) reads other users' applications for Discover. Its queries must keep `u.share_applications = TRUE` and `a.user_id <> ?`, and must never select notes, interview or follow-up dates, or user names and emails. Scoring lives in `DiscoverService`.
 - `PreparedStatement` with parameters only.
 - Dates: `LocalDate` for `DATE` columns, `LocalDateTime` for timestamps, read with `rs.getObject("column", LocalDate.class)`.
 - Emails are stored trimmed and lowercase.
@@ -137,6 +138,8 @@ public class JobApplicationServlet extends HttpServlet {
 | `status`              | One of `APPLIED`, `INTERVIEW`, `OFFER`, `REJECTED`; defaults to `APPLIED` |
 | `appliedDate`         | Optional, ISO date                                                        |
 | `notes`               | Optional, max 5000 characters                                             |
+| `jobInterests`        | List of texts, each trimmed and max 50 characters, at most 10, duplicates dropped |
+| `q` (Discover search) | Optional, max 100 characters                                              |
 
 Validation failures throw a dedicated exception that the servlet turns into a 400 with the message.
 

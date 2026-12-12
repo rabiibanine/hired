@@ -21,7 +21,7 @@ export default function Register() {
     setError("");
     setSubmitting(true);
     try {
-      // Registering also logs the user in; AuthLayout then redirects to the dashboard.
+      // Registering also logs the user in; AuthLayout then redirects to the welcome page.
       await register(email, password, fullName);
     } catch (err) {
       setError(err.message);

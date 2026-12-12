@@ -30,11 +30,13 @@ The contract between `frontend/` and `backend/`. Change it here first, then in t
   "id": 1,
   "email": "sara@example.com",
   "fullName": "Sara Alami",
+  "shareApplications": false,
+  "jobInterests": ["Backend", "Java", "Internship"],
   "createdAt": "2026-12-11T10:15:00"
 }
 ```
 
-The password hash is never included in any response.
+The password hash is never included in any response. `shareApplications` is the Discover opt-in (default `false`). `jobInterests` are the kinds of jobs the user looks for (empty list when none), used by Discover.
 
 ### JobApplication
 
@@ -68,7 +70,7 @@ The password hash is never included in any response.
 
 | Table              | Columns                                                                                                                                        |
 | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| `users`            | `id`, `email` (unique), `full_name`, `password_hash`, `created_at`                                                                             |
+| `users`            | `id`, `email` (unique), `full_name`, `password_hash`, `share_applications`, `job_interests` (comma-separated), `created_at`                     |
 | `job_applications` | `id`, `user_id` (FK -> users, cascade delete), `company`, `position`, `job_url`, `status`, `applied_date`, `interview_at`, `follow_up_date`, `notes`, `archived_at`, `created_at`, `updated_at` |
 | `application_events` | `id`, `application_id` (FK -> job_applications, cascade delete), `status`, `changed_at` |
 
@@ -114,6 +116,26 @@ Login required. Deletes the account with all its applications and their history 
 ```
 
 Response: `204`. Errors: `400` "Password is required" or "Password is incorrect".
+
+### PUT /api/auth/sharing
+
+Login required. Turns Discover sharing on or off: when on, the company, position and job link of the user's applications may appear on other users' Discover pages (anonymously, see `GET /api/discover`).
+
+```json
+{ "shareApplications": true }
+```
+
+Response: `200` with the updated User. Errors: `400` "shareApplications must be true or false".
+
+### PUT /api/auth/interests
+
+Login required. Replaces the kinds of jobs the user is looking for (asked on the welcome page after registering, editable in Account settings). Entries are trimmed, entries containing commas are split, empty entries and case-insensitive duplicates are dropped; `[]` clears them.
+
+```json
+{ "jobInterests": ["Backend", "Java", "Internship"] }
+```
+
+Response: `200` with the updated User. Errors: `400` "jobInterests must be a list of texts", "Each job interest must be at most 50 characters" or "Choose at most 10 job interests".
 
 ## Application endpoints (login required)
 
@@ -280,6 +302,37 @@ Response `200`. Nothing is sent or saved; the user edits, copies or opens it in 
 
 Errors: `404` when the application does not exist or belongs to another user; `400` for an `applicationId` that is not a positive whole number.
 
+## Discover endpoint (login required)
+
+### GET /api/discover
+### GET /api/discover?q=java intern
+
+Jobs other users track, ranked for the logged-in user, best first (at most 20). The user does not need to share to see the feed.
+
+Which jobs: applications of other users who share (`share_applications`), added (applied date, else created date) in the last 60 days, grouped by company and position (trimmed, case ignored), tracked by at least 2 different users, at companies the logged-in user does not track yet. Only company, position, job link and counts leave the server; never notes, dates, statuses of one person or who applied.
+
+`score` (0 to 100) = 0.6 × title similarity (share of the job title's words found in the user's profile: their own job titles plus their job interests; a few synonyms count as one word, e.g. internship = intern, dev = developer) + 0.25 × company responsiveness (half the share of applicants who got an answer, half the speed: median days to the first answer, 7 days or less = 1, 30 or more = 0; a company with fewer than 2 sharing users is a neutral 0.5) + 0.15 × freshness (1 today, 0 after 60 days). Ties: more trackers, then newer.
+
+Search (`q`, optional, at most 100 characters): only jobs where at least one search word starts a word of the company or position ("dev" finds "Developer"). `searchMatch` (0 to 100) is the share of search words found; results are sorted by `searchMatch`, then `score`. Without `q`, `searchMatch` is 0. Error: `400` "Search must be at most 100 characters".
+
+```json
+[
+  {
+    "company": "Stark Industries",
+    "position": "Junior Java Developer",
+    "jobUrl": "https://stark.example/jobs/java-junior",
+    "trackers": 3,
+    "daysSinceAdded": 3,
+    "score": 95,
+    "searchMatch": 0,
+    "reasons": ["Like the jobs you applied for: junior, java, developer",
+                "Stark Industries answered 2 of 3 applicants, typically in 5 days"]
+  }
+]
+```
+
+`jobUrl` may be `null`. An empty array when nothing qualifies.
+
 ## Not in the MVP
 
 - Dashboard counts per status, the "Needs attention" list and search are computed in the frontend from `GET /api/applications`. There is no stats or search endpoint.
@@ -294,4 +347,5 @@ Errors: `404` when the application does not exist or belongs to another user; `4
 - 2026-12-13: `POST /api/ai/classify` (smart paste).
 - 2026-12-13: `GET /api/applications/export.csv`.
 - 2026-12-13: `PUT /api/auth/password` and `DELETE /api/auth/me`.
+- 2026-12-13: Discover: `GET /api/discover` (with `?q=` search), `PUT /api/auth/sharing`, `PUT /api/auth/interests`, `shareApplications` and `jobInterests` on User.
 - 2026-12-13: archiving: `archivedAt` on JobApplication, `POST` and `DELETE /api/applications/{id}/archive`.

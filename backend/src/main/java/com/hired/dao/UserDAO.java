@@ -9,12 +9,14 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 import javax.sql.DataSource;
 
 @ApplicationScoped
 public class UserDAO {
 
-    private static final String SELECT_COLUMNS = "SELECT id, email, full_name, password_hash, created_at FROM users";
+    private static final String SELECT_COLUMNS = "SELECT id, email, full_name, password_hash, share_applications, job_interests, created_at FROM users";
 
     @Resource(lookup = "java:jboss/datasources/HiredDS")
     private DataSource dataSource;
@@ -68,6 +70,26 @@ public class UserDAO {
         }
     }
 
+    /** Turns Discover sharing on or off. Returns false when the user no longer exists. */
+    public boolean updateShareApplications(long id, boolean share) throws SQLException {
+        try (Connection conn = dataSource.getConnection();
+             PreparedStatement ps = conn.prepareStatement("UPDATE users SET share_applications = ? WHERE id = ?")) {
+            ps.setBoolean(1, share);
+            ps.setLong(2, id);
+            return ps.executeUpdate() > 0;
+        }
+    }
+
+    /** Replaces the job interests (stored comma-separated). Returns false when the user no longer exists. */
+    public boolean updateJobInterests(long id, List<String> interests) throws SQLException {
+        try (Connection conn = dataSource.getConnection();
+             PreparedStatement ps = conn.prepareStatement("UPDATE users SET job_interests = ? WHERE id = ?")) {
+            ps.setString(1, interests.isEmpty() ? null : String.join(",", interests));
+            ps.setLong(2, id);
+            return ps.executeUpdate() > 0;
+        }
+    }
+
     /**
      * Deletes the user. The foreign keys cascade, so MySQL also deletes their applications and those
      * applications' status history in the same statement. Returns false when the user no longer exists.
@@ -86,6 +108,13 @@ public class UserDAO {
         user.setEmail(rs.getString("email"));
         user.setFullName(rs.getString("full_name"));
         user.setPasswordHash(rs.getString("password_hash"));
+        user.setShareApplications(rs.getBoolean("share_applications"));
+        List<String> interests = new ArrayList<>();
+        String stored = rs.getString("job_interests");
+        if (stored != null) {
+            interests.addAll(List.of(stored.split(",")));
+        }
+        user.setJobInterests(interests);
         user.setCreatedAt(rs.getObject("created_at", LocalDateTime.class));
         return user;
     }

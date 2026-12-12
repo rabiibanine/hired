@@ -11,6 +11,13 @@ CREATE TABLE users (
     full_name     VARCHAR(100) NOT NULL,
     -- Format: pbkdf2_sha256$<iterations>$<base64 salt>$<base64 hash>
     password_hash VARCHAR(255) NOT NULL,
+    -- Opt-in for Discover: company, position and job link of this user's applications may be shown to others,
+    -- anonymously and only once at least two users track the same job. Off by default.
+    share_applications BOOLEAN NOT NULL DEFAULT FALSE,
+    -- Kinds of jobs the user is looking for, asked after registration ("Backend, Java, Internship"); Discover
+    -- matches job titles against them, so a new account gets a personal feed before tracking anything.
+    -- Stored as one comma-separated list: at most 10 entries of up to 50 characters, checked by AuthService.
+    job_interests VARCHAR(600) NULL,
     created_at    TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
     UNIQUE KEY uk_users_email (email)

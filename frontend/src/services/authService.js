@@ -23,3 +23,11 @@ export function changePassword(currentPassword, newPassword) {
 export function deleteAccount(password) {
   return apiRequest("/auth/me", { method: "DELETE", body: { password } });
 }
+
+export function updateSharing(shareApplications) {
+  return apiRequest("/auth/sharing", { method: "PUT", body: { shareApplications } });
+}
+
+export function updateJobInterests(jobInterests) {
+  return apiRequest("/auth/interests", { method: "PUT", body: { jobInterests } });
+}

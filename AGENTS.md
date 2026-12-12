@@ -16,8 +16,9 @@ It is a university Java Enterprise Edition course project. The team must be able
 3. Dashboard: the user's applications, filterable by status, with a count per status.
 4. Next steps: one interview date and time and one follow-up date per application, a "Needs attention" list on the dashboard, a calendar file (.ics) download for the interview, and search.
 5. AI import (Google Gemini or OpenRouter, chosen in `.env`): prefill the create form from a pasted job posting or screenshot, and suggest a status change from a pasted email. Suggestions only; the user saves.
+6. Discover: a ranked, searchable feed of jobs other users track, from users who opt in to anonymous sharing (company, position, job link only; a job needs 2+ users), personalized by the user's applications and the job interests asked after registration.
 
-Out of scope unless `docs/STATUS.md` lists it: companies, an interviews table (several rounds), reminder notifications, feedback, profile editing (except changing the password and deleting the account), file uploads, emails, admin features, dark mode, translations. Do not build or scaffold these. If a task seems to need one, ask.
+Out of scope unless `docs/STATUS.md` lists it: companies, an interviews table (several rounds), reminder notifications, feedback, profile editing (except changing the password, job interests, Discover sharing and deleting the account), file uploads, emails, admin features, dark mode, translations. Do not build or scaffold these. If a task seems to need one, ask.
 
 ## Repository map
 
@@ -86,7 +87,7 @@ If a task seems to need something outside the allowed list, stop and ask instead
 
 - Never commit secrets: passwords, database credentials, `.env` files. Credentials live only in `.env`; the WildFly datasource reads them from the container environment at startup.
 - SQL only through `PreparedStatement` with parameters. Never build SQL by concatenating input.
-- Every query on user data is restricted to the logged-in user's id, taken from the session.
+- Every query on user data is restricted to the logged-in user's id, taken from the session. The one exception is `DiscoverDAO`: it reads other users' rows only when they opted in, and returns only company, position, job link and counts (see `docs/DECISIONS.md`).
 - Never return, print or log passwords or password hashes.
 - Validate all input on the backend. Frontend validation is only for user experience.
 
