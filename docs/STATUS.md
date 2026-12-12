@@ -12,10 +12,11 @@ How to use this file (agents and humans):
 
 ## Next, in order
 
-The team picks about two "magic" features (ideas: smart paste anywhere, .eml drop, live calendar feed, follow-up email draft, interview prep, Kanban board).
+Magic features: smart paste anywhere (paste a job posting, email or screenshot on any page).
 
 ## Done
 
+- [x] Kanban board: List | Board toggle on the dashboard (`?view=board`), one column per status, drag a card (or use its "Move to" menu) to change the status; the card moves at once and moves back if saving fails.
 - [x] CSV export (`GET /api/applications/export.csv`, Export CSV button on the dashboard; all applications incl. archived; Excel-friendly UTF-8, formula cells defused). 24 unit tests.
 - [x] Account settings (`/account`, from the account menu): change password (`PUT /api/auth/password`, new session id afterwards) and delete account (`DELETE /api/auth/me`, password required, cascades to all data). 20 unit tests.
 - [x] Sorting (applied date, last status change, company, status; `?sort=`) and archiving (`archived_at`, archive/restore endpoints, "Archived" view on the dashboard, buttons on cards and the detail page; archived apps left out of Needs attention and Upcoming, kept in Insights). Migration `002_archived_at.sql`.
