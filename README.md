@@ -21,8 +21,8 @@ It is a university Java Enterprise Edition course project.
 - **Detail page:** every fact about one application and a timeline of its status changes ("6 days later").
 - **Next steps:** one interview date and time and one follow-up date per application. The interview downloads as a calendar file (.ics). The **Upcoming** page lists what is coming: overdue, today, tomorrow, this week, later.
 - **Insights:** totals, the interview rate, the median time to a first answer, applications by status and per week.
-- **AI import (Google Gemini, optional):** paste a job posting or a screenshot to prefill the new application form, or paste an email on the edit form to get a suggested status, interview time or follow-up date. Only suggestions: nothing is saved until you click Save.
-- **Smart paste (Google Gemini, optional):** press Ctrl+V on any page (outside a text field) with a job posting or an email, or drop a screenshot on the page. A panel shows what it found: a posting opens the new application form filled in (pick one when a screenshot shows several jobs), an email about one of your applications offers its status change, saved only when you click Apply.
+- **AI import (Google Gemini or OpenRouter, optional):** paste a job posting or a screenshot to prefill the new application form, or paste an email on the edit form to get a suggested status, interview time or follow-up date. Only suggestions: nothing is saved until you click Save.
+- **Smart paste (same AI, optional):** press Ctrl+V on any page (outside a text field) with a job posting or an email, or drop a screenshot on the page. A panel shows what it found: a posting opens the new application form filled in (pick one when a screenshot shows several jobs), an email about one of your applications offers its status change, saved only when you click Apply.
 
 ## Tech stack
 
@@ -48,7 +48,7 @@ Run these from the repository root unless a step says otherwise.
    cp .env.example .env
    ```
 
-   Then open `.env` and change both passwords. For AI import, also paste a free Google AI Studio key into `GEMINI_API_KEY` (optional: without it, everything else works).
+   Then open `.env` and change both passwords. For the AI features, also paste a free Google AI Studio key into `GEMINI_API_KEY` (optional: without it, everything else works). You can use OpenRouter instead, or as a fallback when Gemini's free limit is reached: set `AI_PROVIDER`, `AI_FALLBACK`, `OPENROUTER_API_KEY` and `OPENROUTER_MODEL` as explained in `.env.example`.
 
 2. **Start the database and the backend.** The first run downloads the images and builds the backend, which takes a few minutes. Later runs are much faster.
 

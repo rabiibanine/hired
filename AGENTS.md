@@ -15,7 +15,7 @@ It is a university Java Enterprise Edition course project. The team must be able
 2. Create, view, edit and delete the logged-in user's own job applications.
 3. Dashboard: the user's applications, filterable by status, with a count per status.
 4. Next steps: one interview date and time and one follow-up date per application, a "Needs attention" list on the dashboard, a calendar file (.ics) download for the interview, and search.
-5. AI import (Google Gemini): prefill the create form from a pasted job posting or screenshot, and suggest a status change from a pasted email. Suggestions only; the user saves.
+5. AI import (Google Gemini or OpenRouter, chosen in `.env`): prefill the create form from a pasted job posting or screenshot, and suggest a status change from a pasted email. Suggestions only; the user saves.
 
 Out of scope unless `docs/STATUS.md` lists it: companies, an interviews table (several rounds), reminder notifications, feedback, profile editing (except changing the password and deleting the account), file uploads, emails, admin features, dark mode, translations. Do not build or scaffold these. If a task seems to need one, ask.
 

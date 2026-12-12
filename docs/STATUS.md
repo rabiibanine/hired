@@ -16,6 +16,7 @@ Both magic features are done. Next: the team's own suggestion (to be discussed).
 
 ## Done
 
+- [x] AI providers: Gemini or OpenRouter (`AI_PROVIDER`), optional fallback to the other (`AI_FALLBACK`) when one hits its limit or is down. 37 unit tests. Checked live: every AI endpoint on OpenRouter (text and screenshot), and Gemini failing over to OpenRouter.
 - [x] Smart paste: Ctrl+V of text or a screenshot (outside text fields) or dropping an image on any logged-in page; `POST /api/ai/classify`; panel offers "Create application" (pick one of several jobs) or the matched application's status change (Apply saves). 29 unit tests.
 - [x] Kanban board: List | Board toggle on the dashboard (`?view=board`), one column per status, drag a card (or use its "Move to" menu) to change the status; the card moves at once and moves back if saving fails.
 - [x] CSV export (`GET /api/applications/export.csv`, Export CSV button on the dashboard; all applications incl. archived; Excel-friendly UTF-8, formula cells defused). 24 unit tests.
