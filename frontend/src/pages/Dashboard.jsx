@@ -1,4 +1,4 @@
-import { Archive, ArrowLeft, Briefcase, CircleAlert, LoaderCircle, Plus, Search, SearchX, X } from "lucide-react";
+import { Archive, ArrowLeft, Briefcase, CircleAlert, Download, LoaderCircle, Plus, Search, SearchX, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import ApplicationCard from "@/components/ApplicationCard";
@@ -242,6 +242,17 @@ export default function Dashboard() {
                 <span className="font-accent font-semibold text-text-subtle">{archived.length}</span>
               </Button>
             )}
+            {/* A plain link, not a fetch: the browser saves the file and the session cookie goes along. */}
+            <Button
+              variant="ghost"
+              render={<a href="/api/applications/export.csv" download />}
+              nativeButton={false}
+              className="h-10 gap-2 rounded-lg px-3 text-text-secondary sm:ml-auto"
+            >
+              <Download className="size-5" aria-hidden="true" />
+              Export CSV
+              <span className="sr-only">: all applications, archived ones included</span>
+            </Button>
             </div>
           )}
 

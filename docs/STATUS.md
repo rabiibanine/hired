@@ -12,15 +12,11 @@ How to use this file (agents and humans):
 
 ## Next, in order
 
-Important features, in this order:
-
-1. Login hardening: lockout after repeated failed logins, `SameSite=Strict` session cookie.
-2. CSV export of the user's applications.
-
-Then the team picks about two "magic" features (ideas: smart paste anywhere, .eml drop, live calendar feed, follow-up email draft, interview prep, Kanban board).
+The team picks about two "magic" features (ideas: smart paste anywhere, .eml drop, live calendar feed, follow-up email draft, interview prep, Kanban board).
 
 ## Done
 
+- [x] CSV export (`GET /api/applications/export.csv`, Export CSV button on the dashboard; all applications incl. archived; Excel-friendly UTF-8, formula cells defused). 24 unit tests.
 - [x] Account settings (`/account`, from the account menu): change password (`PUT /api/auth/password`, new session id afterwards) and delete account (`DELETE /api/auth/me`, password required, cascades to all data). 20 unit tests.
 - [x] Sorting (applied date, last status change, company, status; `?sort=`) and archiving (`archived_at`, archive/restore endpoints, "Archived" view on the dashboard, buttons on cards and the detail page; archived apps left out of Needs attention and Upcoming, kept in Insights). Migration `002_archived_at.sql`.
 - [x] Application detail page (`/applications/:id`) with a status timeline ("N days later" between steps); cards, Needs attention and Upcoming link to it; edit returns to it. Insights: interview rate and median time to first answer from the history. "No reply" restarts when an application is moved back to Applied.
