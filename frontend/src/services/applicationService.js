@@ -31,3 +31,17 @@ export function archiveApplication(id) {
 export function restoreApplication(id) {
   return apiRequest(`/applications/${encodeURIComponent(id)}/archive`, { method: "DELETE" });
 }
+
+// Used by the board: PUT replaces every field, so the other writable fields are sent back as they are.
+export function changeStatus(application, status) {
+  return updateApplication(application.id, {
+    company: application.company,
+    position: application.position,
+    jobUrl: application.jobUrl ?? "",
+    status,
+    appliedDate: application.appliedDate ?? "",
+    interviewAt: application.interviewAt ? application.interviewAt.slice(0, 16) : "",
+    followUpDate: application.followUpDate ?? "",
+    notes: application.notes ?? "",
+  });
+}

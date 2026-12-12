@@ -1,6 +1,20 @@
-import { Archive, ArrowLeft, Briefcase, CircleAlert, Download, LoaderCircle, Plus, Search, SearchX, X } from "lucide-react";
+import {
+  Archive,
+  ArrowLeft,
+  Briefcase,
+  CircleAlert,
+  Download,
+  LayoutList,
+  LoaderCircle,
+  Plus,
+  Search,
+  SearchX,
+  SquareKanban,
+  X,
+} from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import ApplicationBoard from "@/components/ApplicationBoard";
 import ApplicationCard from "@/components/ApplicationCard";
 import NeedsAttention from "@/components/NeedsAttention";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -14,6 +28,7 @@ import { findStatus, STATUSES } from "@/lib/statuses";
 import { cn } from "@/lib/utils";
 import {
   archiveApplication,
+  changeStatus,
   deleteApplication,
   listApplications,
   restoreApplication,
@@ -37,6 +52,7 @@ export default function Dashboard() {
   const sortParam = searchParams.get("sort");
   const sort = SORTS.some((option) => option.value === sortParam) ? sortParam : DEFAULT_SORT;
   const showArchived = searchParams.get("archived") === "1";
+  const boardView = searchParams.get("view") === "board";
 
   // One request loads everything: the counts need all applications, and filtering happens in the browser.
   useEffect(() => {
@@ -71,12 +87,13 @@ export default function Dashboard() {
 
   // Changes some of the URL settings and keeps the others. Default values are left out of the URL.
   function updateParams(changes, options) {
-    const next = { status: activeStatus, q: query, sort, archived: showArchived, ...changes };
+    const next = { status: activeStatus, q: query, sort, archived: showArchived, board: boardView, ...changes };
     const params = {};
     if (next.status !== ALL) params.status = next.status;
     if (next.q !== "") params.q = next.q;
     if (next.sort !== DEFAULT_SORT) params.sort = next.sort;
     if (next.archived) params.archived = "1";
+    if (next.board) params.view = "board";
     setSearchParams(params, options);
   }
 
@@ -106,6 +123,19 @@ export default function Dashboard() {
     }
   }
 
+  // Board: the card moves at once, then the server's answer replaces it; on an error it moves back.
+  async function handleMove(application, status) {
+    setActionError("");
+    const replace = (app) => setApplications((current) => current.map((a) => (a.id === app.id ? app : a)));
+    replace({ ...application, status });
+    try {
+      replace(await changeStatus(application, status));
+    } catch (err) {
+      replace(application);
+      setActionError(err.message);
+    }
+  }
+
   // Archived applications only appear in the archived view, and never in Needs attention.
   const active = applications.filter((app) => !app.archivedAt);
   const archived = applications.filter((app) => app.archivedAt);
@@ -122,8 +152,9 @@ export default function Dashboard() {
   for (const status of STATUSES) {
     counts[status.value] = matching.filter((app) => app.status === status.value).length;
   }
+  // On the board the columns already split by status, so the status filter does not apply.
   const visible = sortApplications(
-    activeStatus === ALL ? matching : matching.filter((app) => app.status === activeStatus),
+    boardView || activeStatus === ALL ? matching : matching.filter((app) => app.status === activeStatus),
     sort,
   );
   const filters = [{ value: ALL, label: "All", count: matching.length }].concat(
@@ -189,95 +220,121 @@ export default function Dashboard() {
 
           {applications.length > 0 && (
             <div className="flex flex-wrap items-end gap-3">
-            <div className="relative w-full max-w-sm">
-              <Search
-                className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-text-subtle"
-                aria-hidden="true"
-              />
-              <Input
-                type="search"
-                aria-label="Search by company or position"
-                placeholder="Search company or position"
-                value={query}
-                onChange={(e) => changeQuery(e.target.value)}
-                className="h-10 rounded-lg pr-10 pl-9 [&::-webkit-search-cancel-button]:hidden"
-              />
-              {query && (
+              <div role="group" aria-label="View" className="flex rounded-lg border border-border p-0.5">
+                {[
+                  { board: false, label: "List", icon: LayoutList },
+                  { board: true, label: "Board", icon: SquareKanban },
+                ].map((option) => {
+                  const Icon = option.icon;
+                  const pressed = option.board === boardView;
+                  return (
+                    <Button
+                      key={option.label}
+                      variant="ghost"
+                      aria-pressed={pressed}
+                      onClick={() => updateParams({ board: option.board })}
+                      className={cn(
+                        "h-9 gap-2 rounded-md px-3",
+                        pressed && "bg-charcoal text-nav-text hover:bg-charcoal-hover hover:text-nav-text",
+                      )}
+                    >
+                      <Icon className="size-5" aria-hidden="true" />
+                      {option.label}
+                    </Button>
+                  );
+                })}
+              </div>
+              <div className="relative w-full max-w-sm">
+                <Search
+                  className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-text-subtle"
+                  aria-hidden="true"
+                />
+                <Input
+                  type="search"
+                  aria-label="Search by company or position"
+                  placeholder="Search company or position"
+                  value={query}
+                  onChange={(e) => changeQuery(e.target.value)}
+                  className="h-10 rounded-lg pr-10 pl-9 [&::-webkit-search-cancel-button]:hidden"
+                />
+                {query && (
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label="Clear search"
+                    onClick={() => changeQuery("")}
+                    className="absolute top-1/2 right-0.5 size-9 -translate-y-1/2 rounded-lg text-text-subtle"
+                  >
+                    <X className="size-4" aria-hidden="true" />
+                  </Button>
+                )}
+              </div>
+              <div className="flex items-center gap-2">
+                <Label htmlFor="sort" className="text-sm whitespace-nowrap text-text-secondary">
+                  Sort by
+                </Label>
+                <NativeSelect
+                  id="sort"
+                  value={sort}
+                  onChange={(e) => updateParams({ sort: e.target.value })}
+                  className="[&_select]:h-10 [&_select]:rounded-lg"
+                >
+                  {SORTS.map((option) => (
+                    <NativeSelectOption key={option.value} value={option.value}>
+                      {option.label}
+                    </NativeSelectOption>
+                  ))}
+                </NativeSelect>
+              </div>
+              {!showArchived && archived.length > 0 && (
                 <Button
                   variant="ghost"
-                  size="icon"
-                  aria-label="Clear search"
-                  onClick={() => changeQuery("")}
-                  className="absolute top-1/2 right-0.5 size-9 -translate-y-1/2 rounded-lg text-text-subtle"
+                  onClick={() => updateParams({ archived: true, status: ALL })}
+                  className="h-10 gap-2 rounded-lg px-3 text-text-secondary"
                 >
-                  <X className="size-4" aria-hidden="true" />
+                  <Archive className="size-5" aria-hidden="true" />
+                  Archived
+                  <span className="font-accent font-semibold text-text-subtle">{archived.length}</span>
                 </Button>
               )}
-            </div>
-            <div className="flex items-center gap-2">
-              <Label htmlFor="sort" className="text-sm whitespace-nowrap text-text-secondary">
-                Sort by
-              </Label>
-              <NativeSelect
-                id="sort"
-                value={sort}
-                onChange={(e) => updateParams({ sort: e.target.value })}
-                className="[&_select]:h-10 [&_select]:rounded-lg"
-              >
-                {SORTS.map((option) => (
-                  <NativeSelectOption key={option.value} value={option.value}>
-                    {option.label}
-                  </NativeSelectOption>
-                ))}
-              </NativeSelect>
-            </div>
-            {!showArchived && archived.length > 0 && (
+              {/* A plain link, not a fetch: the browser saves the file and the session cookie goes along. */}
               <Button
                 variant="ghost"
-                onClick={() => updateParams({ archived: true, status: ALL })}
-                className="h-10 gap-2 rounded-lg px-3 text-text-secondary"
+                render={<a href="/api/applications/export.csv" download />}
+                nativeButton={false}
+                className="h-10 gap-2 rounded-lg px-3 text-text-secondary sm:ml-auto"
               >
-                <Archive className="size-5" aria-hidden="true" />
-                Archived
-                <span className="font-accent font-semibold text-text-subtle">{archived.length}</span>
+                <Download className="size-5" aria-hidden="true" />
+                Export CSV
+                <span className="sr-only">: all applications, archived ones included</span>
               </Button>
-            )}
-            {/* A plain link, not a fetch: the browser saves the file and the session cookie goes along. */}
-            <Button
-              variant="ghost"
-              render={<a href="/api/applications/export.csv" download />}
-              nativeButton={false}
-              className="h-10 gap-2 rounded-lg px-3 text-text-secondary sm:ml-auto"
-            >
-              <Download className="size-5" aria-hidden="true" />
-              Export CSV
-              <span className="sr-only">: all applications, archived ones included</span>
-            </Button>
             </div>
           )}
 
-          <div role="group" aria-label="Filter by status" className="flex flex-wrap gap-2">
-            {filters.map((filter) => {
-              const active = filter.value === activeStatus;
-              return (
-                <Button
-                  key={filter.value}
-                  variant="outline"
-                  aria-pressed={active}
-                  onClick={() => updateParams({ status: filter.value })}
-                  className={cn(
-                    "h-10 gap-2 rounded-lg px-3",
-                    active && "border-charcoal bg-charcoal text-nav-text hover:bg-charcoal-hover hover:text-nav-text",
-                  )}
-                >
-                  {filter.label}
-                  <span className={cn("font-accent font-semibold", active ? "text-nav-text-muted" : "text-text-subtle")}>
-                    {filter.count}
-                  </span>
-                </Button>
-              );
-            })}
-          </div>
+          {!boardView && (
+            <div role="group" aria-label="Filter by status" className="flex flex-wrap gap-2">
+              {filters.map((filter) => {
+                const active = filter.value === activeStatus;
+                return (
+                  <Button
+                    key={filter.value}
+                    variant="outline"
+                    aria-pressed={active}
+                    onClick={() => updateParams({ status: filter.value })}
+                    className={cn(
+                      "h-10 gap-2 rounded-lg px-3",
+                      active && "border-charcoal bg-charcoal text-nav-text hover:bg-charcoal-hover hover:text-nav-text",
+                    )}
+                  >
+                    {filter.label}
+                    <span className={cn("font-accent font-semibold", active ? "text-nav-text-muted" : "text-text-subtle")}>
+                      {filter.count}
+                    </span>
+                  </Button>
+                );
+              })}
+            </div>
+          )}
 
           {actionError && (
             <Alert variant="destructive" className="border-error-border bg-error-bg">
@@ -344,7 +401,11 @@ export default function Dashboard() {
             </EmptyState>
           )}
 
-          {visible.length > 0 && (
+          {boardView && visible.length > 0 && (
+            <ApplicationBoard applications={visible} sort={sort} onMove={handleMove} />
+          )}
+
+          {!boardView && visible.length > 0 && (
             <ul className="flex flex-col gap-3">
               {visible.map((application) => (
                 <li key={application.id}>
