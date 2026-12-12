@@ -50,6 +50,11 @@ public class JobApplicationService {
         return jobApplicationDAO.update(userId, id, app);
     }
 
+    /** Archives or restores. Returns the application, or null when not found for this user. */
+    public JobApplication setArchived(long userId, long id, boolean archived) throws SQLException {
+        return jobApplicationDAO.setArchived(userId, id, archived);
+    }
+
     public boolean delete(long userId, long id) throws SQLException {
         return jobApplicationDAO.delete(userId, id);
     }

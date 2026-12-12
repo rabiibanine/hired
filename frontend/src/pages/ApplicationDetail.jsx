@@ -1,4 +1,4 @@
-import { ArrowLeft, BellRing, CalendarClock, CalendarDays, CircleAlert, ExternalLink, LoaderCircle, Pencil } from "lucide-react";
+import { Archive, ArchiveRestore, ArrowLeft, BellRing, CalendarClock, CalendarDays, CircleAlert, ExternalLink, LoaderCircle, Pencil } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import AddToCalendarLink from "@/components/AddToCalendarLink";
@@ -7,11 +7,16 @@ import StatusBadge from "@/components/StatusBadge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { daysFromToday, formatDate, formatDateTime, relativeDays } from "@/lib/dates";
+import { daysFromToday, formatDate, formatDateTime, relativeDays, utcToLocalDate } from "@/lib/dates";
 import { findStatus } from "@/lib/statuses";
 import { buildTimeline } from "@/lib/timeline";
 import { cn } from "@/lib/utils";
-import { deleteApplication, getApplication } from "@/services/applicationService";
+import {
+  archiveApplication,
+  deleteApplication,
+  getApplication,
+  restoreApplication,
+} from "@/services/applicationService";
 import { listApplicationEvents } from "@/services/eventService";
 
 /** /applications/:id: everything about one application, with its status timeline. */
@@ -22,7 +27,7 @@ export default function ApplicationDetail() {
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
-  const [deleteError, setDeleteError] = useState("");
+  const [actionError, setActionError] = useState("");
 
   useEffect(() => {
     let ignore = false;
@@ -49,12 +54,22 @@ export default function ApplicationDetail() {
   }, [id]);
 
   async function handleDelete(appId) {
-    setDeleteError("");
+    setActionError("");
     try {
       await deleteApplication(appId);
       navigate("/", { replace: true });
     } catch (err) {
-      setDeleteError(err.message);
+      setActionError(err.message);
+    }
+  }
+
+  async function handleArchive() {
+    setActionError("");
+    try {
+      const archive = !application.archivedAt;
+      setApplication(archive ? await archiveApplication(application.id) : await restoreApplication(application.id));
+    } catch (err) {
+      setActionError(err.message);
     }
   }
 
@@ -86,6 +101,13 @@ export default function ApplicationDetail() {
 
       {!loading && application && (
         <>
+          {application.archivedAt && (
+            <p className="flex items-center gap-2 rounded-lg border border-border bg-surface-muted px-4 py-3 text-sm">
+              <Archive className="size-4 text-text-subtle" aria-hidden="true" />
+              Archived on {formatDate(utcToLocalDate(application.archivedAt))}. Hidden from your list, still counted in
+              Insights.
+            </p>
+          )}
           <Card className="gap-5 py-6 shadow-sm">
             <CardContent className="flex flex-col gap-5 px-6">
               <div className="flex flex-wrap items-start justify-between gap-3">
@@ -136,14 +158,14 @@ export default function ApplicationDetail() {
                 </div>
               )}
 
-              {deleteError && (
+              {actionError && (
                 <Alert variant="destructive" className="border-error-border bg-error-bg">
                   <CircleAlert aria-hidden="true" />
-                  <AlertDescription>{deleteError}</AlertDescription>
+                  <AlertDescription>{actionError}</AlertDescription>
                 </Alert>
               )}
 
-              <div className="flex justify-end gap-2">
+              <div className="flex flex-wrap justify-end gap-2">
                 <Button
                   variant="outline"
                   render={<Link to={`/applications/${application.id}/edit`} />}
@@ -152,6 +174,14 @@ export default function ApplicationDetail() {
                 >
                   <Pencil className="size-5" aria-hidden="true" />
                   Edit
+                </Button>
+                <Button variant="ghost" onClick={handleArchive} className="h-10 gap-2 rounded-lg px-3 text-text-secondary">
+                  {application.archivedAt ? (
+                    <ArchiveRestore className="size-5" aria-hidden="true" />
+                  ) : (
+                    <Archive className="size-5" aria-hidden="true" />
+                  )}
+                  {application.archivedAt ? "Restore" : "Archive"}
                 </Button>
                 <DeleteApplicationButton application={application} onDelete={handleDelete} />
               </div>

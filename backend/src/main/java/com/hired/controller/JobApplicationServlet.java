@@ -22,7 +22,8 @@ import java.util.logging.Logger;
 
 /**
  * GET and POST /api/applications, GET, PUT and DELETE /api/applications/{id},
- * GET /api/applications/{id}/interview.ics (calendar file for the interview).
+ * GET /api/applications/{id}/interview.ics (calendar file for the interview),
+ * POST and DELETE /api/applications/{id}/archive (archive and restore).
  * AuthenticationFilter guarantees a session with a userId, and the user id always comes from that session.
  */
 @WebServlet("/api/applications/*")
@@ -38,6 +39,9 @@ public class JobApplicationServlet extends HttpServlet {
 
     // Added after an id to download that application's interview as a calendar file.
     private static final String CALENDAR_SUFFIX = "/interview.ics";
+
+    // Added after an id to archive (POST) or restore (DELETE) that application.
+    private static final String ARCHIVE_SUFFIX = "/archive";
 
     @Inject
     private JobApplicationService service;
@@ -78,14 +82,23 @@ public class JobApplicationServlet extends HttpServlet {
     private void handle(HttpServletRequest request, HttpServletResponse response, String method)
             throws IOException {
         String path = request.getPathInfo();
-        boolean calendar = path != null && path.endsWith(CALENDAR_SUFFIX);
-        long id = parsePath(calendar ? path.substring(0, path.length() - CALENDAR_SUFFIX.length()) : path);
+        String suffix = null;
+        if (path != null && path.endsWith(CALENDAR_SUFFIX)) {
+            suffix = CALENDAR_SUFFIX;
+        } else if (path != null && path.endsWith(ARCHIVE_SUFFIX)) {
+            suffix = ARCHIVE_SUFFIX;
+        }
+        long id = parsePath(suffix == null ? path : path.substring(0, path.length() - suffix.length()));
         try {
-            if (id == INVALID_PATH || (calendar && id == COLLECTION)) {
+            if (id == INVALID_PATH || (suffix != null && id == COLLECTION)) {
                 JsonUtil.writeError(response, 404, "Not found");
-            } else if (calendar && "GET".equals(method)) {
+            } else if (CALENDAR_SUFFIX.equals(suffix) && "GET".equals(method)) {
                 interviewCalendar(request, response, id);
-            } else if (calendar) {
+            } else if (ARCHIVE_SUFFIX.equals(suffix) && "POST".equals(method)) {
+                setArchived(request, response, id, true);
+            } else if (ARCHIVE_SUFFIX.equals(suffix) && "DELETE".equals(method)) {
+                setArchived(request, response, id, false);
+            } else if (suffix != null) {
                 JsonUtil.writeError(response, 405, "Method not allowed");
             } else if (id == COLLECTION && "GET".equals(method)) {
                 list(request, response);
@@ -152,6 +165,18 @@ public class JobApplicationServlet extends HttpServlet {
             return;
         }
         response.setStatus(204);
+    }
+
+    // Archiving has its own path instead of a field in PUT: PUT replaces every field, so the edit form
+    // would otherwise have to send the archived state each time or restore the application by accident.
+    private void setArchived(HttpServletRequest request, HttpServletResponse response, long id, boolean archived)
+            throws Exception {
+        JobApplication app = service.setArchived(userId(request), id, archived);
+        if (app == null) {
+            writeNotFound(response);
+            return;
+        }
+        JsonUtil.write(response, 200, app);
     }
 
     private void interviewCalendar(HttpServletRequest request, HttpServletResponse response, long id)

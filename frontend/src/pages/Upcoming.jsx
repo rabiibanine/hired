@@ -19,11 +19,12 @@ function groupFor(days) {
 }
 
 // Every future interview and every follow-up (also overdue ones), as one list sorted by date and time.
-// Past interviews and rejected applications are left out.
+// Past interviews, rejected and archived applications are left out.
 function buildEvents(applications) {
   const events = [];
   for (const app of applications) {
-    if (app.status === "REJECTED") continue;
+    // Rejected and archived applications have nothing coming up worth showing.
+    if (app.status === "REJECTED" || app.archivedAt) continue;
     if (app.interviewAt && daysFromToday(app.interviewAt) >= 0) {
       events.push({ app, type: "interview", when: app.interviewAt, days: daysFromToday(app.interviewAt) });
     }

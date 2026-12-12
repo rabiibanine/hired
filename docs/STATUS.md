@@ -14,15 +14,15 @@ How to use this file (agents and humans):
 
 Important features, in this order:
 
-1. Sorting (applied date, company, last update) and archiving finished applications.
-2. Change password and delete account.
-3. Login hardening: lockout after repeated failed logins, `SameSite=Strict` session cookie.
-4. CSV export of the user's applications.
+1. Change password and delete account.
+2. Login hardening: lockout after repeated failed logins, `SameSite=Strict` session cookie.
+3. CSV export of the user's applications.
 
 Then the team picks about two "magic" features (ideas: smart paste anywhere, .eml drop, live calendar feed, follow-up email draft, interview prep, Kanban board).
 
 ## Done
 
+- [x] Sorting (applied date, last status change, company, status; `?sort=`) and archiving (`archived_at`, archive/restore endpoints, "Archived" view on the dashboard, buttons on cards and the detail page; archived apps left out of Needs attention and Upcoming, kept in Insights). Migration `002_archived_at.sql`.
 - [x] Application detail page (`/applications/:id`) with a status timeline ("N days later" between steps); cards, Needs attention and Upcoming link to it; edit returns to it. Insights: interview rate and median time to first answer from the history. "No reply" restarts when an application is moved back to Applied.
 - [x] Status history (backend): `application_events` table, events written in the same transaction on create and on status change, `GET /api/events`, `statusChangedAt` on applications, migration for existing databases.
 - [x] Arc 3, PR 2: collapsible (closed by default) "Import with AI" on the create form (paste text, paste or choose a screenshot; fills only the fields found and lists them) and "Update from email" on the edit form (suggestion with Apply/Dismiss; Apply only changes the form). Both show a Gemini free-tier privacy note.

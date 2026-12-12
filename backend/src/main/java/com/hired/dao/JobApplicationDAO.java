@@ -24,7 +24,7 @@ import javax.sql.DataSource;
 public class JobApplicationDAO {
 
     private static final String SELECT_COLUMNS =
-        "SELECT id, company, position, job_url, status, applied_date, interview_at, follow_up_date, notes,"
+        "SELECT id, company, position, job_url, status, applied_date, interview_at, follow_up_date, notes, archived_at,"
         + " created_at, updated_at,"
         + " (SELECT MAX(e.changed_at) FROM application_events e WHERE e.application_id = job_applications.id)"
         + " AS status_changed_at"
@@ -150,6 +150,24 @@ public class JobApplicationDAO {
         return findById(userId, id);
     }
 
+    /**
+     * Sets archived_at to now (archive) or back to NULL (restore). Archiving an archived application keeps its
+     * original date. Returns the application, or null when not found for this user.
+     */
+    public JobApplication setArchived(long userId, long id, boolean archived) throws SQLException {
+        String sql = archived
+            ? "UPDATE job_applications SET archived_at = COALESCE(archived_at, CURRENT_TIMESTAMP) WHERE id = ? AND user_id = ?"
+            : "UPDATE job_applications SET archived_at = NULL WHERE id = ? AND user_id = ?";
+        int rows;
+        try (Connection conn = dataSource.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setLong(1, id);
+            ps.setLong(2, userId);
+            rows = ps.executeUpdate();
+        }
+        return rows == 0 ? null : findById(userId, id);
+    }
+
     /** Returns false when the application does not exist or belongs to another user. */
     public boolean delete(long userId, long id) throws SQLException {
         try (Connection conn = dataSource.getConnection();
@@ -194,6 +212,7 @@ public class JobApplicationDAO {
         app.setInterviewAt(rs.getObject("interview_at", LocalDateTime.class));
         app.setFollowUpDate(rs.getObject("follow_up_date", LocalDate.class));
         app.setNotes(rs.getString("notes"));
+        app.setArchivedAt(rs.getObject("archived_at", LocalDateTime.class));
         app.setCreatedAt(rs.getObject("created_at", LocalDateTime.class));
         app.setUpdatedAt(rs.getObject("updated_at", LocalDateTime.class));
         app.setStatusChangedAt(rs.getObject("status_changed_at", LocalDateTime.class));

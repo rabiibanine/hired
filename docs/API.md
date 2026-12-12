@@ -51,9 +51,12 @@ The password hash is never included in any response.
   "notes": "Referral from a classmate",
   "createdAt": "2026-12-01T09:00:00",
   "updatedAt": "2026-12-05T14:30:00",
-  "statusChangedAt": "2026-12-05T14:30:00"
+  "statusChangedAt": "2026-12-05T14:30:00",
+  "archivedAt": null
 }
 ```
+
+`archivedAt` (read-only) is when the user archived the application, or `null` while it is active; it changes only through the archive endpoints below, and `PUT` keeps it as it is.
 
 `statusChangedAt` (read-only) is when the current status was set: the latest status-history event. Clients never send it.
 
@@ -66,7 +69,7 @@ The password hash is never included in any response.
 | Table              | Columns                                                                                                                                        |
 | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
 | `users`            | `id`, `email` (unique), `full_name`, `password_hash`, `created_at`                                                                             |
-| `job_applications` | `id`, `user_id` (FK -> users, cascade delete), `company`, `position`, `job_url`, `status`, `applied_date`, `interview_at`, `follow_up_date`, `notes`, `created_at`, `updated_at` |
+| `job_applications` | `id`, `user_id` (FK -> users, cascade delete), `company`, `position`, `job_url`, `status`, `applied_date`, `interview_at`, `follow_up_date`, `notes`, `archived_at`, `created_at`, `updated_at` |
 | `application_events` | `id`, `application_id` (FK -> job_applications, cascade delete), `status`, `changed_at` |
 
 `createdAt`, `updatedAt`, `statusChangedAt` and `changedAt` are server timestamps in UTC (no zone in the string); `appliedDate`, `interviewAt` and `followUpDate` are the user's own local values.
@@ -136,6 +139,16 @@ Response: `204`. Error: `404`.
 
 Downloads the interview as an iCalendar file (`text/calendar`, `Content-Disposition: attachment`): a 1-hour event in floating local time, titled "Interview: {position} at {company}", with the job link in the description.
 Errors: `404` when the application does not exist, belongs to another user, or has no `interviewAt`.
+
+### POST /api/applications/{id}/archive
+
+Archives the application (sets `archivedAt` to now; archiving it again keeps the first date). Response: `200` with the application. Error: `404`.
+
+### DELETE /api/applications/{id}/archive
+
+Restores an archived application (`archivedAt` back to `null`). Response: `200` with the application. Error: `404`.
+
+Archived applications are still returned by `GET /api/applications`; the frontend hides them from the dashboard list, Needs attention and Upcoming, and keeps them in Insights.
 
 ## Status history endpoint (login required)
 
@@ -207,3 +220,4 @@ Errors: `404` when the application does not exist or belongs to another user; `4
 - 2026-12-11: `interviewAt` and `followUpDate` on JobApplication; `GET /api/applications/{id}/interview.ics`.
 - 2026-12-13: `POST /api/ai/parse-posting` and `POST /api/ai/suggest-status`.
 - 2026-12-13: status history: `application_events` table, `GET /api/events`, `statusChangedAt` on JobApplication.
+- 2026-12-13: archiving: `archivedAt` on JobApplication, `POST` and `DELETE /api/applications/{id}/archive`.
