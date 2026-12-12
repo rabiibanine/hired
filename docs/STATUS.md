@@ -12,10 +12,11 @@ How to use this file (agents and humans):
 
 ## Next, in order
 
-1. Arc 3, PR 2: frontend for AI import ("Import with AI" on the create form, "Update from email" on the edit form).
+Nothing planned. Ideas need a decision first.
 
 ## Done
 
+- [x] Arc 3, PR 2: collapsible (closed by default) "Import with AI" on the create form (paste text, paste or choose a screenshot; fills only the fields found and lists them) and "Update from email" on the edit form (suggestion with Apply/Dismiss; Apply only changes the form). Both show a Gemini free-tier privacy note.
 - [x] Arc 3, PR 1: `POST /api/ai/parse-posting` (text or screenshot) and `POST /api/ai/suggest-status` via Google Gemini (`GEMINI_API_KEY`, `GEMINI_MODEL` in `.env`); answers re-validated, nothing stored; 16 unit tests.
 - [x] Arc 2, PR 2: Insights page (`/insights`: number tiles, by-status bars, applications per week for 8 weeks), computed in the frontend; `BottomNav` is a pill of links (Applications, Upcoming, Insights) with + Add as a separate floating coral circle.
 - [x] Arc 2, PR 1: white raised top bar with account menu (`DropdownMenu`), floating `BottomNav` (Applications, + Add, Upcoming; equal-width links), Upcoming page (`/upcoming`, grouped Overdue/Today/Tomorrow/This week/Later), shared `AddToCalendarLink`, "See all upcoming" in Needs attention.
@@ -40,7 +41,7 @@ How to use this file (agents and humans):
 
 ## Known issues
 
-- (none)
+- `npm run build` warns that the main JS chunk is over 500 kB (all pages in one bundle). Harmless for the demo; route-level code splitting would remove it.
 
 ## Notes
 

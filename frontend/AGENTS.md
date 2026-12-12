@@ -62,11 +62,11 @@ Read `branding/BRAND.md` before any UI work. Non-negotiables:
 ```
 src/
   components/      Navbar, BottomNav, ApplicationCard, AddToCalendarLink, NeedsAttention, StatusBadge,
-                   ProtectedRoute, Logo
+                   ProtectedRoute, Logo, AiImport, EmailSuggestion, CollapsibleCard
   components/ui/   shadcn components (generated)
   pages/           Login, Register, Dashboard, ApplicationForm, Upcoming, Insights
   layouts/         MainLayout (logged-in pages), AuthLayout (login/register)
-  services/        api.js (fetch wrapper), authService.js, applicationService.js
+  services/        api.js (fetch wrapper), authService.js, applicationService.js, aiService.js
   context/         AuthContext.jsx
   hooks/           useAuth.js
   lib/             utils.js (cn helper), dates.js (date helpers), statuses.js (status list)

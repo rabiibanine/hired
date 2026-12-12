@@ -1,6 +1,8 @@
-import { ArrowLeft, CircleAlert, LoaderCircle } from "lucide-react";
+import { ArrowLeft, CircleAlert, LoaderCircle, Sparkles } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import AiImport from "@/components/AiImport";
+import EmailSuggestion from "@/components/EmailSuggestion";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -34,6 +36,8 @@ export default function ApplicationForm() {
   const [loadError, setLoadError] = useState("");
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  // Labels of the fields the AI import just filled, so the user knows what to check.
+  const [aiFilled, setAiFilled] = useState([]);
 
   useEffect(() => {
     if (!isEdit) {
@@ -77,6 +81,24 @@ export default function ApplicationForm() {
     setForm((current) => ({ ...current, [name]: value }));
   }
 
+  // Only the fields the AI found are replaced; everything else the user typed stays.
+  function applyDraft(draft) {
+    const labels = { company: "Company", position: "Position", jobUrl: "Job posting link", appliedDate: "Applied on", notes: "Notes" };
+    const filled = Object.keys(labels).filter((field) => draft[field]);
+    setForm((current) => {
+      const next = { ...current };
+      for (const field of filled) {
+        next[field] = draft[field];
+      }
+      return next;
+    });
+    setAiFilled(filled.map((field) => labels[field]));
+  }
+
+  function applySuggestion(changes) {
+    setForm((current) => ({ ...current, ...changes }));
+  }
+
   async function handleSubmit(event) {
     event.preventDefault();
     setError("");
@@ -109,6 +131,9 @@ export default function ApplicationForm() {
         Back to applications
       </Button>
 
+      {!isEdit && <AiImport onDraft={applyDraft} />}
+      {isEdit && !loading && !loadError && <EmailSuggestion applicationId={id} form={form} onApply={applySuggestion} />}
+
       <Card className="shadow-sm">
         <CardHeader>
           <CardTitle className="font-display text-2xl font-bold">
@@ -140,6 +165,15 @@ export default function ApplicationForm() {
                 <Alert variant="destructive" className="border-error-border bg-error-bg">
                   <CircleAlert aria-hidden="true" />
                   <AlertDescription>{error}</AlertDescription>
+                </Alert>
+              )}
+
+              {aiFilled.length > 0 && (
+                <Alert className="border-coral-tint-border bg-coral-tint" role="status">
+                  <Sparkles className="text-coral-text" aria-hidden="true" />
+                  <AlertDescription className="text-foreground">
+                    Filled in by AI: {aiFilled.join(", ")}. Check them before saving.
+                  </AlertDescription>
                 </Alert>
               )}
 
