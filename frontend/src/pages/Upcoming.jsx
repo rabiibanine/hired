@@ -77,7 +77,12 @@ export default function Upcoming() {
     <div className="flex flex-col gap-6">
       <div>
         <h1 className="font-display text-3xl font-bold">Upcoming</h1>
-        <p className="mt-1 text-text-secondary">Your interviews and follow-ups, by date.</p>
+        <p className="mt-1 text-text-secondary">
+          Your interviews and follow-ups, by date.{" "}
+          <Link to="/account#calendar" className="font-medium text-foreground underline underline-offset-4">
+            Get them in your calendar app
+          </Link>
+        </p>
       </div>
 
       {loading && (

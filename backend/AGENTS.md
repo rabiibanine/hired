@@ -36,7 +36,7 @@ Request flow: `AuthenticationFilter` -> Servlet -> Service -> DAO -> MySQL.
 | `com.hired.dao`        | JDBC only. One DAO per table, maps rows to and from model objects. No business rules. `DiscoverDAO` is the one read-only DAO across tables (see Database). |
 | `com.hired.model`      | Plain JavaBeans: `User`, `JobApplication`, `ApplicationDraft`, `StatusSuggestion`, `DiscoverJob`, enum `JobStatus`. Public no-arg constructor, getters and setters (JSON-B needs them). |
 | `com.hired.filter`     | `AuthenticationFilter`.                                                                                                          |
-| `com.hired.util`       | `JsonUtil` (JSON-B helpers), `PasswordUtil` (PBKDF2).                                                                            |
+| `com.hired.util`       | `JsonUtil` (JSON-B helpers), `PasswordUtil` (PBKDF2), `CalendarUtil` (.ics), `CsvUtil`, `TokenUtil` (calendar feed secrets).      |
 
 ### Wiring (CDI)
 
@@ -96,7 +96,8 @@ public class JobApplicationServlet extends HttpServlet {
 - Logout: `session.invalidate()`, return 204.
 - Change password (`PUT /api/auth/password`): verify the current password, store a new PBKDF2 hash, then `request.changeSessionId()`.
 - Delete account (`DELETE /api/auth/me`): verify the password, delete the user (foreign keys cascade to applications and events), `session.invalidate()`.
-- `AuthenticationFilter` is mapped to `/api/*`. It lets `/api/auth/login` and `/api/auth/register` through; for every other path, a missing session or missing `userId` returns 401 with the JSON error body.
+- `AuthenticationFilter` is mapped to `/api/*`. It lets `/api/auth/login`, `/api/auth/register` and the calendar feed (`/api/calendar/{secret}.ics`, exactly one path segment) through; for every other path, a missing session or missing `userId` returns 401 with the JSON error body.
+- Calendar feed: the user comes from the secret in the URL (`TokenUtil`: 32 random bytes, only the SHA-256 hex stored in `users.calendar_token_hash`). Never log the feed URL, never return the secret except once from `POST /api/calendar/link`, never put notes in the feed.
 - Servlets always take the user id from the session. Never trust a user id from the URL, query string or request body.
 - `web.xml` session config: cookie `http-only` true, session timeout 30 minutes.
 

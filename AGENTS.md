@@ -87,7 +87,7 @@ If a task seems to need something outside the allowed list, stop and ask instead
 
 - Never commit secrets: passwords, database credentials, `.env` files. Credentials live only in `.env`; the WildFly datasource reads them from the container environment at startup.
 - SQL only through `PreparedStatement` with parameters. Never build SQL by concatenating input.
-- Every query on user data is restricted to the logged-in user's id, taken from the session. The one exception is `DiscoverDAO`: it reads other users' rows only when they opted in, and returns only company, position, job link and counts (see `docs/DECISIONS.md`).
+- Every query on user data is restricted to the logged-in user's id, taken from the session (for the calendar feed, from the secret in its URL, see `CalendarFeedService`). The one exception is `DiscoverDAO`: it reads other users' rows only when they opted in, and returns only company, position, job link and counts (see `docs/DECISIONS.md`).
 - Never return, print or log passwords or password hashes.
 - Validate all input on the backend. Frontend validation is only for user experience.
 

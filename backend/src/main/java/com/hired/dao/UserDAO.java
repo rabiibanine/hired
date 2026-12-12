@@ -16,7 +16,8 @@ import javax.sql.DataSource;
 @ApplicationScoped
 public class UserDAO {
 
-    private static final String SELECT_COLUMNS = "SELECT id, email, full_name, password_hash, share_applications, job_interests, created_at FROM users";
+    private static final String SELECT_COLUMNS = "SELECT id, email, full_name, password_hash, share_applications, job_interests, "
+        + "calendar_token_hash IS NOT NULL AS calendar_feed_active, created_at FROM users";
 
     @Resource(lookup = "java:jboss/datasources/HiredDS")
     private DataSource dataSource;
@@ -91,6 +92,30 @@ public class UserDAO {
     }
 
     /**
+     * Stores the hash of a new calendar feed secret (replacing the old one, which then stops working), or removes
+     * it with null. Returns false when the user no longer exists.
+     */
+    public boolean updateCalendarTokenHash(long id, String tokenHash) throws SQLException {
+        try (Connection conn = dataSource.getConnection();
+             PreparedStatement ps = conn.prepareStatement("UPDATE users SET calendar_token_hash = ? WHERE id = ?")) {
+            ps.setString(1, tokenHash);
+            ps.setLong(2, id);
+            return ps.executeUpdate() > 0;
+        }
+    }
+
+    /** The id of the user whose calendar feed secret has this hash, or null when no user has it. */
+    public Long findIdByCalendarTokenHash(String tokenHash) throws SQLException {
+        try (Connection conn = dataSource.getConnection();
+             PreparedStatement ps = conn.prepareStatement("SELECT id FROM users WHERE calendar_token_hash = ?")) {
+            ps.setString(1, tokenHash);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? rs.getLong("id") : null;
+            }
+        }
+    }
+
+    /**
      * Deletes the user. The foreign keys cascade, so MySQL also deletes their applications and those
      * applications' status history in the same statement. Returns false when the user no longer exists.
      */
@@ -115,6 +140,7 @@ public class UserDAO {
             interests.addAll(List.of(stored.split(",")));
         }
         user.setJobInterests(interests);
+        user.setCalendarFeedActive(rs.getBoolean("calendar_feed_active"));
         user.setCreatedAt(rs.getObject("created_at", LocalDateTime.class));
         return user;
     }

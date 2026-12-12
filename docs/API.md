@@ -32,11 +32,12 @@ The contract between `frontend/` and `backend/`. Change it here first, then in t
   "fullName": "Sara Alami",
   "shareApplications": false,
   "jobInterests": ["Backend", "Java", "Internship"],
+  "calendarFeedActive": false,
   "createdAt": "2026-12-11T10:15:00"
 }
 ```
 
-The password hash is never included in any response. `shareApplications` is the Discover opt-in (default `false`). `jobInterests` are the kinds of jobs the user looks for (empty list when none), used by Discover.
+The password hash is never included in any response. `shareApplications` is the Discover opt-in (default `false`). `jobInterests` are the kinds of jobs the user looks for (empty list when none), used by Discover. `calendarFeedActive` says whether a calendar subscription link exists (the link itself is never returned again).
 
 ### JobApplication
 
@@ -70,7 +71,7 @@ The password hash is never included in any response. `shareApplications` is the 
 
 | Table              | Columns                                                                                                                                        |
 | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| `users`            | `id`, `email` (unique), `full_name`, `password_hash`, `share_applications`, `job_interests` (comma-separated), `created_at`                     |
+| `users`            | `id`, `email` (unique), `full_name`, `password_hash`, `share_applications`, `job_interests` (comma-separated), `calendar_token_hash` (SHA-256 hex, unique), `created_at` |
 | `job_applications` | `id`, `user_id` (FK -> users, cascade delete), `company`, `position`, `job_url`, `status`, `applied_date`, `interview_at`, `follow_up_date`, `notes`, `archived_at`, `created_at`, `updated_at` |
 | `application_events` | `id`, `application_id` (FK -> job_applications, cascade delete), `status`, `changed_at` |
 
@@ -302,6 +303,30 @@ Response `200`. Nothing is sent or saved; the user edits, copies or opens it in 
 
 Errors: `404` when the application does not exist or belongs to another user; `400` for an `applicationId` that is not a positive whole number.
 
+## Calendar subscription
+
+A calendar app cannot log in, so the feed URL carries a secret instead of a session: 32 random bytes, URL-safe Base64 (43 characters). The server stores only its SHA-256 hash, so the full link is shown once, when it is created.
+
+### POST /api/calendar/link
+
+Login required. Creates a new feed link; an older link stops working at once. No body.
+
+Response `201`. The URL points at WildFly directly, built from the address the request came to.
+
+```json
+{ "url": "http://localhost:8080/hired/api/calendar/k3J9xQ...43 characters....ics" }
+```
+
+### DELETE /api/calendar/link
+
+Login required. Turns the feed off: every link stops working. Response `204`.
+
+### GET /api/calendar/{secret}.ics
+
+No session needed (`AuthenticationFilter` lets exactly this path through). Response `200`, `text/calendar`, `Cache-Control: no-store`: a calendar named "Hired" with every interview (one hour, floating local time) and every follow-up date (all day, shown as free) of the user's non-archived applications. Stable UIDs (`application-{id}-interview@hired`, `application-{id}-follow-up@hired`), so a refresh updates events instead of duplicating them. Company, position and job link only, never notes. Asks clients to refresh every 15 minutes (`REFRESH-INTERVAL`, `X-PUBLISHED-TTL`); Google Calendar ignores this and refreshes on its own schedule.
+
+Errors: `404` "Calendar not found" for a malformed, reset or removed link (the same answer for all three).
+
 ## Discover endpoint (login required)
 
 ### GET /api/discover
@@ -348,4 +373,5 @@ Search (`q`, optional, at most 100 characters): only jobs where at least one sea
 - 2026-12-13: `GET /api/applications/export.csv`.
 - 2026-12-13: `PUT /api/auth/password` and `DELETE /api/auth/me`.
 - 2026-12-13: Discover: `GET /api/discover` (with `?q=` search), `PUT /api/auth/sharing`, `PUT /api/auth/interests`, `shareApplications` and `jobInterests` on User.
+- 2026-12-13: calendar subscription: `POST`/`DELETE /api/calendar/link`, `GET /api/calendar/{secret}.ics`, `calendarFeedActive` on User.
 - 2026-12-13: archiving: `archivedAt` on JobApplication, `POST` and `DELETE /api/applications/{id}/archive`.

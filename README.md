@@ -19,7 +19,7 @@ It is a university Java Enterprise Edition course project.
   - An **Archived** view for applications you are done with.
   - **Export CSV** of all your applications.
 - **Detail page:** every fact about one application and a timeline of its status changes ("6 days later").
-- **Next steps:** one interview date and time and one follow-up date per application. The interview downloads as a calendar file (.ics). The **Upcoming** page lists what is coming: overdue, today, tomorrow, this week, later.
+- **Next steps:** one interview date and time and one follow-up date per application. The interview downloads as a calendar file (.ics), or **subscribe** once (Account settings) and every interview and follow-up appears in Google Calendar, Outlook, Apple Calendar or Thunderbird and stays up to date. The **Upcoming** page lists what is coming: overdue, today, tomorrow, this week, later.
 - **Insights:** totals, the interview rate, the median time to a first answer, applications by status and per week.
 - **AI import (Google Gemini or OpenRouter, optional):** paste a job posting or a screenshot to prefill the new application form, or paste an email on the edit form to get a suggested status, interview time or follow-up date. Only suggestions: nothing is saved until you click Save.
 - **Follow-up email (same AI, optional):** on an application's page, let AI write a short follow-up that fits its status (checking in, after an interview, about an offer, asking for feedback). Edit it, then copy it or open it in your email app; Hired sends nothing.
@@ -136,12 +136,17 @@ All endpoints are under `http://localhost:8080/hired/api` and send and receive J
 | GET    | `/applications/export.csv`         | All your applications as a CSV file                               |
 | GET    | `/events`                          | Status history of your applications, optional `?applicationId=3`  |
 | GET    | `/discover`                        | Jobs other users track, ranked for you, optional `?q=java`        |
+| POST   | `/calendar/link`                   | Create your calendar subscription link (shown once)               |
+| DELETE | `/calendar/link`                   | Turn the calendar subscription off                                |
+| GET    | `/calendar/{secret}.ics`           | The subscribed calendar; no login, the secret in the URL is the key |
 | POST   | `/ai/parse-posting`                | Read a job posting (text or image) into a draft application       |
 | POST   | `/ai/suggest-status`               | Suggest status and date changes from an email                     |
 | POST   | `/ai/classify`                     | Smart paste: is it a job posting, an application email, or neither |
 | POST   | `/ai/draft-follow-up`              | Write a follow-up email for one application                       |
 
 ## Troubleshooting
+
+- **Google Calendar or Outlook.com show nothing from the calendar link.** They fetch the link from their own servers, which cannot reach `localhost`. Locally, use Thunderbird or Apple Calendar (they fetch from your computer; in Thunderbird, right-click the calendar and choose Synchronize to refresh at once). Google also refreshes subscribed calendars only every several hours.
 
 - **"Something went wrong" on every page after pulling (database created before 2026-12-13).** Your database is missing newer tables or columns. Keep your data by running each script in `database/migrations/` that you have not run yet, in order, for example `docker compose exec -T mysql sh -c 'MYSQL_PWD="$MYSQL_PASSWORD" mysql -u "$MYSQL_USER" hired' < database/migrations/002_archived_at.sql`, or start over with `docker compose down -v` and `docker compose up -d` (deletes all data).
 - **Port 3306, 8080 or 5173 is already in use.** Another MySQL, WildFly or dev server is running. Stop it, or check with `docker compose ps` whether the containers are already up.
