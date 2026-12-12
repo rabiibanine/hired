@@ -32,9 +32,9 @@ Request flow: `AuthenticationFilter` -> Servlet -> Service -> DAO -> MySQL.
 | Package                | Responsibility                                                                                                                   |
 | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
 | `com.hired.controller` | Servlets. Parse the request, call the service, write the JSON response. No SQL, no business rules.                               |
-| `com.hired.service`    | Business rules and validation. No servlet API classes (no `HttpServletRequest`).                                                 |
+| `com.hired.service`    | Business rules and validation. No servlet API classes (no `HttpServletRequest`). `AiService` builds prompts and checks AI answers; `GeminiClient` is the only class that calls Google (JDK `HttpClient`). |
 | `com.hired.dao`        | JDBC only. One DAO per table, maps rows to and from model objects. No business rules.                                            |
-| `com.hired.model`      | Plain JavaBeans: `User`, `JobApplication`, enum `JobStatus`. Public no-arg constructor, getters and setters (JSON-B needs them). |
+| `com.hired.model`      | Plain JavaBeans: `User`, `JobApplication`, `ApplicationDraft`, `StatusSuggestion`, enum `JobStatus`. Public no-arg constructor, getters and setters (JSON-B needs them). |
 | `com.hired.filter`     | `AuthenticationFilter`.                                                                                                          |
 | `com.hired.util`       | `JsonUtil` (JSON-B helpers), `PasswordUtil` (PBKDF2).                                                                            |
 
@@ -85,7 +85,7 @@ public class JobApplicationServlet extends HttpServlet {
 - One servlet per resource. Route on `request.getPathInfo()`: `null` or `/` means the collection, `/{id}` means one item. A non-numeric id returns 404.
 - Implement `doGet`, `doPost`, `doPut`, `doDelete` as needed. Anything else returns 405.
 - Call `request.setCharacterEncoding("UTF-8")` before reading a body. Responses are `application/json;charset=UTF-8`, written through `JsonUtil`.
-- Status codes: 200 OK, 201 Created (body is the created object), 204 No Content (delete, logout), 400 validation error, 401 not logged in, 404 not found or not owned by the user, 405 method not allowed, 409 conflict (email already registered), 500 unexpected error.
+- Status codes: 200 OK, 201 Created (body is the created object), 204 No Content (delete, logout), 400 validation error, 401 not logged in, 404 not found or not owned by the user, 405 method not allowed, 409 conflict (email already registered), 500 unexpected error, 502 the AI service failed, 503 AI import not configured (no `GEMINI_API_KEY`).
 - Error body is always `{"error": "Human-readable message"}`.
 - Catch exceptions in the servlet. Log the details server-side; send the client a generic message for 500. Never send stack traces or SQL errors to the client.
 

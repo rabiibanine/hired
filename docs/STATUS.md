@@ -12,10 +12,11 @@ How to use this file (agents and humans):
 
 ## Next, in order
 
-1. Arc 3: AI import (paste a posting or screenshot to prefill the form; paste an email to suggest a status).
+1. Arc 3, PR 2: frontend for AI import ("Import with AI" on the create form, "Update from email" on the edit form).
 
 ## Done
 
+- [x] Arc 3, PR 1: `POST /api/ai/parse-posting` (text or screenshot) and `POST /api/ai/suggest-status` via Google Gemini (`GEMINI_API_KEY`, `GEMINI_MODEL` in `.env`); answers re-validated, nothing stored; 16 unit tests.
 - [x] Arc 2, PR 2: Insights page (`/insights`: number tiles, by-status bars, applications per week for 8 weeks), computed in the frontend; `BottomNav` is a pill of links (Applications, Upcoming, Insights) with + Add as a separate floating coral circle.
 - [x] Arc 2, PR 1: white raised top bar with account menu (`DropdownMenu`), floating `BottomNav` (Applications, + Add, Upcoming; equal-width links), Upcoming page (`/upcoming`, grouped Overdue/Today/Tomorrow/This week/Later), shared `AddToCalendarLink`, "See all upcoming" in Needs attention.
 - [x] Arc 1 frontend: interview and follow-up fields in `ApplicationForm`, dates and "Add to calendar" on `ApplicationCard`, `NeedsAttention` on the dashboard (interviews within 7 days, due follow-ups, no reply for 14+ days), search in `?q=`, date helpers in `src/lib/dates.js`.
