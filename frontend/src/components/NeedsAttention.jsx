@@ -1,10 +1,21 @@
 import { BellRing, CalendarClock, ChevronRight, Hourglass } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Card, CardContent } from "@/components/ui/card";
-import { daysFromToday, formatDateTime, relativeDays } from "@/lib/dates";
+import { daysFromToday, formatDateTime, relativeDays, utcToLocalDate } from "@/lib/dates";
 
 const UPCOMING_INTERVIEW_DAYS = 7;
 const NO_REPLY_DAYS = 14;
+
+// Start of the wait for an answer. Normally the applied date. But when the status was changed back to
+// "Applied" later (its last change is not the one made when the application was added), the wait starts then.
+function noReplySince(app) {
+  const addedOn = utcToLocalDate(app.createdAt);
+  const statusOn = app.statusChangedAt ? utcToLocalDate(app.statusChangedAt) : addedOn;
+  if (statusOn !== addedOn) {
+    return statusOn;
+  }
+  return app.appliedDate ?? statusOn;
+}
 
 // The three kinds of "what should I do now?" items. Rejected applications never need attention.
 function findItems(applications) {
@@ -33,16 +44,16 @@ function findItems(applications) {
       text: days === 0 ? "Follow up today" : `Follow-up was due ${relativeDays(days)}`,
     }));
 
-  // Still "Applied" after two weeks and no follow-up planned yet.
+  // Still waiting for an answer after two weeks, and no follow-up planned yet.
   const noReply = active
-    .filter((app) => app.status === "APPLIED" && app.appliedDate && !app.followUpDate)
-    .map((app) => ({ app, days: daysFromToday(app.appliedDate) }))
+    .filter((app) => app.status === "APPLIED" && !app.followUpDate)
+    .map((app) => ({ app, days: daysFromToday(noReplySince(app)) }))
     .filter((item) => item.days <= -NO_REPLY_DAYS)
     .sort((a, b) => a.days - b.days)
     .map(({ app, days }) => ({
       app,
       icon: Hourglass,
-      text: `No reply since you applied ${relativeDays(days)}`,
+      text: `No reply since ${relativeDays(days)}`,
     }));
 
   return [...interviews, ...followUps, ...noReply];
@@ -76,7 +87,7 @@ export default function NeedsAttention({ applications }) {
               return (
                 <li key={`${item.text}-${item.app.id}`}>
                   <Link
-                    to={`/applications/${item.app.id}/edit`}
+                    to={`/applications/${item.app.id}`}
                     className="flex min-h-12 items-center gap-3 px-5 py-3 text-sm hover:bg-surface-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
                   >
                     <Icon className="size-5 shrink-0 text-text-subtle" aria-hidden="true" />

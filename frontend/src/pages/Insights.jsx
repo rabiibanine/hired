@@ -7,34 +7,62 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { addDays, formatShortDate, startOfWeek, todayIso } from "@/lib/dates";
 import { STATUSES } from "@/lib/statuses";
+import { daysToFirstAnswer } from "@/lib/timeline";
 import { cn } from "@/lib/utils";
 import { listApplications } from "@/services/applicationService";
+import { listEvents } from "@/services/eventService";
 
 const WEEKS_SHOWN = 8;
 
-// Everything on this page is computed here from the list the browser already loads (see docs/DECISIONS.md).
-function computeInsights(applications) {
+// Middle value of a list of numbers (the average of the two middle ones for an even count), or null when empty.
+// The median is used instead of the average so one very slow company does not distort the number.
+function median(numbers) {
+  if (numbers.length === 0) {
+    return null;
+  }
+  const sorted = [...numbers].sort((a, b) => a - b);
+  const middle = Math.floor(sorted.length / 2);
+  return sorted.length % 2 === 1 ? sorted[middle] : Math.round((sorted[middle - 1] + sorted[middle]) / 2);
+}
+
+// Everything on this page is computed here from the applications and their status history (see docs/DECISIONS.md).
+function computeInsights(applications, events) {
   const countByStatus = {};
   for (const status of STATUSES) {
     countByStatus[status.value] = applications.filter((app) => app.status === status.value).length;
   }
   const total = applications.length;
-  // Only the current status is stored, so "got a response" means the status moved past Applied.
-  const responded = countByStatus.INTERVIEW + countByStatus.OFFER + countByStatus.REJECTED;
+  const eventsByApp = {};
+  for (const event of events) {
+    (eventsByApp[event.applicationId] ??= []).push(event);
+  }
+  const historyOf = (app) => eventsByApp[app.id] ?? [];
+
+  // Reached an interview at some point, even if rejected later: the status history knows, the current status does not.
+  const interviewed = applications.filter((app) =>
+    ["INTERVIEW", "OFFER"].includes(app.status) ||
+    historyOf(app).some((event) => event.status === "INTERVIEW" || event.status === "OFFER"),
+  ).length;
+
+  // Days from applying to the first answer (any status after Applied), for the applications that got one.
+  const answerDays = applications
+    .map((app) => daysToFirstAnswer(app, historyOf(app)))
+    .filter((days) => days !== null);
 
   // The last 8 weeks (Monday to Sunday), oldest first, counted by applied date.
   const thisWeek = startOfWeek(todayIso());
   const weeks = [];
   for (let i = WEEKS_SHOWN - 1; i >= 0; i--) {
     const start = addDays(thisWeek, -7 * i);
-    const count = applications.filter((app) => startOfWeek(app.appliedDate) === start).length;
+    const count = applications.filter((app) => app.appliedDate && startOfWeek(app.appliedDate) === start).length;
     weeks.push({ start, count, isCurrent: i === 0 });
   }
 
   return {
     total,
-    active: countByStatus.APPLIED + countByStatus.INTERVIEW,
-    responseRate: total === 0 ? 0 : Math.round((responded / total) * 100),
+    interviewRate: total === 0 ? 0 : Math.round((interviewed / total) * 100),
+    medianDaysToAnswer: median(answerDays),
+    answered: answerDays.length,
     offers: countByStatus.OFFER,
     countByStatus,
     weeks,
@@ -43,16 +71,18 @@ function computeInsights(applications) {
 
 export default function Insights() {
   const [applications, setApplications] = useState([]);
+  const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [reloadCount, setReloadCount] = useState(0);
 
   useEffect(() => {
     let ignore = false;
-    listApplications()
-      .then((data) => {
+    Promise.all([listApplications(), listEvents()])
+      .then(([data, history]) => {
         if (!ignore) {
           setApplications(data);
+          setEvents(history);
           setLoadError("");
         }
       })
@@ -76,7 +106,7 @@ export default function Insights() {
     setReloadCount((count) => count + 1);
   }
 
-  const insights = computeInsights(applications);
+  const insights = computeInsights(applications, events);
 
   return (
     <div className="flex flex-col gap-6">
@@ -124,8 +154,12 @@ export default function Insights() {
         <>
           <dl className="grid grid-cols-2 gap-4 lg:grid-cols-4">
             <StatTile label="Applications" value={insights.total} />
-            <StatTile label="Active" value={insights.active} hint="Applied or interviewing" />
-            <StatTile label="Response rate" value={`${insights.responseRate}%`} hint="Moved past Applied" />
+            <StatTile label="Interview rate" value={`${insights.interviewRate}%`} hint="Reached an interview" />
+            <StatTile
+              label="Time to first answer"
+              value={insights.medianDaysToAnswer === null ? "–" : `${insights.medianDaysToAnswer} d`}
+              hint={insights.answered === 0 ? "No answers yet" : `Median of ${insights.answered} answered`}
+            />
             <StatTile label="Offers" value={insights.offers} />
           </dl>
           <div className="grid gap-4 lg:grid-cols-2">

@@ -1,49 +1,33 @@
-import { BellRing, CalendarClock, CalendarDays, ExternalLink, Pencil, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { BellRing, CalendarClock, CalendarDays, ExternalLink, Pencil } from "lucide-react";
 import { Link } from "react-router-dom";
 import AddToCalendarLink from "@/components/AddToCalendarLink";
+import DeleteApplicationButton from "@/components/DeleteApplicationButton";
 import StatusBadge from "@/components/StatusBadge";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-
 import { formatDate, formatDateTime } from "@/lib/dates";
 
 const LINK_CLASS =
   "inline-flex items-center gap-1.5 rounded-sm font-medium text-coral-text underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
-/** One application in the dashboard list, with edit and delete (after confirmation). */
+/** One application in the dashboard list. The name opens the detail page; edit and delete (after confirmation). */
 export default function ApplicationCard({ application, onDelete }) {
-  const [confirmOpen, setConfirmOpen] = useState(false);
-  const [deleting, setDeleting] = useState(false);
   const name = `${application.position} at ${application.company}`;
-
-  async function handleDelete() {
-    setDeleting(true);
-    try {
-      await onDelete(application.id);
-    } finally {
-      // When the delete worked this card disappears; when it failed the dashboard shows the error.
-      setDeleting(false);
-      setConfirmOpen(false);
-    }
-  }
 
   return (
     <Card className="gap-3 py-5 shadow-sm">
       <CardContent className="flex flex-col gap-3 px-5">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div className="min-w-0">
-            <h2 className="font-display text-base font-semibold break-words">{application.company}</h2>
+            <h2 className="font-display text-base font-semibold break-words">
+              <Link
+                to={`/applications/${application.id}`}
+                className="rounded-sm underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              >
+                {application.company}
+                <span className="sr-only">: {application.position}, details</span>
+              </Link>
+            </h2>
             <p className="text-sm break-words text-text-secondary">{application.position}</p>
           </div>
           <StatusBadge status={application.status} />
@@ -103,40 +87,9 @@ export default function ApplicationCard({ application, onDelete }) {
             Edit
             <span className="sr-only">{name}</span>
           </Button>
-          <Button
-            variant="ghost"
-            onClick={() => setConfirmOpen(true)}
-            className="h-10 gap-2 rounded-lg px-3 text-error hover:bg-error-bg hover:text-error"
-          >
-            <Trash2 className="size-5" aria-hidden="true" />
-            Delete
-            <span className="sr-only">{name}</span>
-          </Button>
+          <DeleteApplicationButton application={application} onDelete={onDelete} />
         </div>
       </CardContent>
-
-      <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle className="font-semibold">Delete this application?</AlertDialogTitle>
-            <AlertDialogDescription>
-              {name} will be removed for good. This cannot be undone.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel className="h-10 rounded-lg" disabled={deleting}>
-              Cancel
-            </AlertDialogCancel>
-            <AlertDialogAction
-              onClick={handleDelete}
-              disabled={deleting}
-              className="h-10 rounded-lg bg-destructive text-destructive-foreground hover:bg-destructive/90"
-            >
-              {deleting ? "Deleting..." : "Delete"}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </Card>
   );
 }

@@ -164,7 +164,7 @@ function EventRow({ event }) {
           {showDay && <span className="font-normal text-text-secondary"> · {formatDay(when)}</span>}
         </p>
         <Link
-          to={`/applications/${app.id}/edit`}
+          to={`/applications/${app.id}`}
           className="rounded-sm text-text-secondary underline-offset-4 hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
           {app.position} at {app.company}

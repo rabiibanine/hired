@@ -77,3 +77,15 @@ export function addDays(isoDate, days) {
 export function formatShortDate(isoDate) {
   return parseDate(isoDate).toLocaleDateString("en-US", { month: "short", day: "numeric" });
 }
+
+// Server timestamps (createdAt, statusChangedAt, an event's changedAt) are UTC without a zone, like
+// "2026-12-09T15:20:00". Returns the user's local calendar date for that moment, as YYYY-MM-DD.
+export function utcToLocalDate(isoDateTime) {
+  return new Date(`${isoDateTime}Z`).toLocaleDateString("en-CA");
+}
+
+// Whole days from one YYYY-MM-DD date to another (positive when "to" is later).
+export function daysBetween(fromIso, toIso) {
+  const msPerDay = 24 * 60 * 60 * 1000;
+  return Math.round((parseDate(toIso) - parseDate(fromIso)) / msPerDay);
+}
