@@ -64,7 +64,8 @@ src/
   components/      Navbar, BottomNav, ApplicationCard, AddToCalendarLink, NeedsAttention, StatusBadge,
                    ProtectedRoute, Logo, AiImport, EmailSuggestion, CollapsibleCard,
                    DeleteApplicationButton, ApplicationBoard, BoardCard, SmartPaste,
-                   FollowUpDraft, AiNotice, JobInterestsPicker, InboxSuggestions, MailboxCard
+                   FollowUpDraft, AiNotice, JobInterestsPicker, InboxSuggestions, MailboxCard,
+                   PageColumns (main column + side column on wide screens), UpcomingCalendar
   components/ui/   shadcn components (generated)
   pages/           Login, Register, Account, Dashboard, ApplicationDetail, ApplicationForm, Upcoming, Insights,
                    Discover, Welcome
