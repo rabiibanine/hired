@@ -18,6 +18,11 @@ CREATE TABLE users (
     -- matches job titles against them, so a new account gets a personal feed before tracking anything.
     -- Stored as one comma-separated list: at most 10 entries of up to 50 characters, checked by AuthService.
     job_interests VARCHAR(600) NULL,
+    -- How the applications page shows the applications: a board with one column per status, or a list.
+    -- Stored on the account, so the choice follows the user to every page, reload and computer.
+    applications_view ENUM('BOARD', 'LIST') NOT NULL DEFAULT 'BOARD',
+    -- How the Upcoming page shows interviews and follow-ups: a list by date, or a month calendar.
+    upcoming_view ENUM('LIST', 'CALENDAR') NOT NULL DEFAULT 'LIST',
     -- Calendar subscription: SHA-256 (hex) of the secret in the user's calendar feed URL; NULL = no feed.
     -- Only the hash is stored, like a password, so a copy of the database cannot be used to read calendars.
     calendar_token_hash CHAR(64) NULL,

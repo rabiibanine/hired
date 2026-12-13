@@ -32,12 +32,14 @@ The contract between `frontend/` and `backend/`. Change it here first, then in t
   "fullName": "Sara Alami",
   "shareApplications": false,
   "jobInterests": ["Backend", "Java", "Internship"],
+  "applicationsView": "BOARD",
+  "upcomingView": "LIST",
   "calendarFeedActive": false,
   "createdAt": "2026-12-11T10:15:00"
 }
 ```
 
-The password hash is never included in any response. `shareApplications` is the Discover opt-in (default `false`). `jobInterests` are the kinds of jobs the user looks for (empty list when none), used by Discover. `calendarFeedActive` says whether a calendar subscription link exists (the link itself is never returned again).
+The password hash is never included in any response. `shareApplications` is the Discover opt-in (default `false`). `jobInterests` are the kinds of jobs the user looks for (empty list when none), used by Discover. `calendarFeedActive` says whether a calendar subscription link exists (the link itself is never returned again). `applicationsView` is how the applications page shows the applications: `BOARD` (default) or `LIST`. `upcomingView` is how the Upcoming page shows interviews and follow-ups: `LIST` (default) or `CALENDAR`.
 
 ### JobApplication
 
@@ -71,7 +73,7 @@ The password hash is never included in any response. `shareApplications` is the 
 
 | Table              | Columns                                                                                                                                        |
 | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| `users`            | `id`, `email` (unique), `full_name`, `password_hash`, `share_applications`, `job_interests` (comma-separated), `calendar_token_hash` (SHA-256 hex, unique), `created_at` |
+| `users`            | `id`, `email` (unique), `full_name`, `password_hash`, `share_applications`, `job_interests` (comma-separated), `applications_view` (`BOARD` or `LIST`), `upcoming_view` (`LIST` or `CALENDAR`), `calendar_token_hash` (SHA-256 hex, unique), `created_at` |
 | `job_applications` | `id`, `user_id` (FK -> users, cascade delete), `company`, `position`, `job_url`, `status`, `applied_date`, `interview_at`, `follow_up_date`, `notes`, `archived_at`, `created_at`, `updated_at` |
 | `application_events` | `id`, `application_id` (FK -> job_applications, cascade delete), `status`, `changed_at` |
 | `mail_accounts` | `user_id` (PK, FK -> users, cascade delete), `imap_host`, `imap_port`, `use_ssl`, `username`, `password_encrypted` (AES-256-GCM, Base64), `uid_validity`, `last_uid`, `connected_at`, `last_checked_at`, `last_error` |
@@ -139,6 +141,16 @@ Login required. Replaces the kinds of jobs the user is looking for (asked on the
 ```
 
 Response: `200` with the updated User. Errors: `400` "jobInterests must be a list of texts", "Each job interest must be at most 50 characters" or "Choose at most 10 job interests".
+
+### PUT /api/auth/preferences
+
+Saves display preferences on the account, so they follow the user to every page, reload and computer.
+
+```json
+{ "applicationsView": "LIST", "upcomingView": "CALENDAR" }
+```
+
+Send either field or both; a missing one keeps its saved value. Response: `200` with the updated User. Errors: `400` "Send applicationsView or upcomingView", "applicationsView must be BOARD or LIST" or "upcomingView must be LIST or CALENDAR".
 
 ## Application endpoints (login required)
 
@@ -441,4 +453,5 @@ Search (`q`, optional, at most 100 characters): only jobs where at least one sea
 - 2026-12-13: Discover: `GET /api/discover` (with `?q=` search), `PUT /api/auth/sharing`, `PUT /api/auth/interests`, `shareApplications` and `jobInterests` on User.
 - 2026-12-13: calendar subscription: `POST`/`DELETE /api/calendar/link`, `GET /api/calendar/{secret}.ics`, `calendarFeedActive` on User.
 - 2026-12-13: email sync: `GET/PUT/DELETE /api/mailbox`, `GET /api/inbox`, `POST /api/inbox/check`, `POST /api/inbox/{id}/apply`, `POST /api/inbox/{id}/dismiss`.
+- 2026-12-13: `PUT /api/auth/preferences`, `applicationsView` and `upcomingView` on User (saved on the account).
 - 2026-12-13: archiving: `archivedAt` on JobApplication, `POST` and `DELETE /api/applications/{id}/archive`.

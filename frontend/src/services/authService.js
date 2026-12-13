@@ -31,3 +31,8 @@ export function updateSharing(shareApplications) {
 export function updateJobInterests(jobInterests) {
   return apiRequest("/auth/interests", { method: "PUT", body: { jobInterests } });
 }
+
+// Saved on the account: { applicationsView: "BOARD" | "LIST" } and/or { upcomingView: "LIST" | "CALENDAR" }.
+export function updatePreferences(changes) {
+  return apiRequest("/auth/preferences", { method: "PUT", body: changes });
+}

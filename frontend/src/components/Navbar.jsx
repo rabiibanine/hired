@@ -26,7 +26,7 @@ export default function Navbar() {
   return (
     // White and slightly raised (shadow-sm) above the off-white page; sticky so it stays on top while scrolling.
     <header className="sticky top-0 z-30 bg-surface shadow-sm">
-      <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-4">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4">
         <Link
           to="/"
           className="flex h-10 items-center rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"

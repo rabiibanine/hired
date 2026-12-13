@@ -1,11 +1,14 @@
-import { BellRing, CalendarClock, CalendarDays, CircleAlert, LoaderCircle } from "lucide-react";
+import { BellRing, CalendarClock, CalendarDays, CircleAlert, LayoutList, LoaderCircle } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import AddToCalendarLink from "@/components/AddToCalendarLink";
+import UpcomingCalendar from "@/components/UpcomingCalendar";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { useAuth } from "@/hooks/useAuth";
 import { daysFromToday, formatDay, formatTime, relativeDays } from "@/lib/dates";
+import { cn } from "@/lib/utils";
 import { listApplications } from "@/services/applicationService";
 
 const GROUPS = ["Overdue", "Today", "Tomorrow", "This week", "Later"];
@@ -19,13 +22,14 @@ function groupFor(days) {
 }
 
 // Every future interview and every follow-up (also overdue ones), as one list sorted by date and time.
-// Past interviews, rejected and archived applications are left out.
-function buildEvents(applications) {
+// Rejected and archived applications are left out; past interviews too, except in the calendar (includePast),
+// where an earlier day of the month should still show what happened on it.
+function buildEvents(applications, includePast = false) {
   const events = [];
   for (const app of applications) {
     // Rejected and archived applications have nothing coming up worth showing.
     if (app.status === "REJECTED" || app.archivedAt) continue;
-    if (app.interviewAt && daysFromToday(app.interviewAt) >= 0) {
+    if (app.interviewAt && (includePast || daysFromToday(app.interviewAt) >= 0)) {
       events.push({ app, type: "interview", when: app.interviewAt, days: daysFromToday(app.interviewAt) });
     }
     if (app.followUpDate) {
@@ -36,7 +40,15 @@ function buildEvents(applications) {
   return events.sort((a, b) => a.when.localeCompare(b.when));
 }
 
+const VIEWS = [
+  { value: "LIST", label: "List", icon: LayoutList },
+  { value: "CALENDAR", label: "Calendar", icon: CalendarDays },
+];
+
 export default function Upcoming() {
+  const { user, updatePreferences } = useAuth();
+  // Saved on the account, like the board or list choice on the applications page.
+  const calendarView = user.upcomingView === "CALENDAR";
   const [applications, setApplications] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
@@ -74,15 +86,38 @@ export default function Upcoming() {
   const events = buildEvents(applications);
 
   return (
-    <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="font-display text-3xl font-bold">Upcoming</h1>
-        <p className="mt-1 text-text-secondary">
-          Your interviews and follow-ups, by date.{" "}
-          <Link to="/account#calendar" className="font-medium text-foreground underline underline-offset-4">
-            Get them in your calendar app
-          </Link>
-        </p>
+    <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="font-display text-3xl font-bold">Upcoming</h1>
+          <p className="mt-1 text-text-secondary">
+            Your interviews and follow-ups, by date.{" "}
+            <Link to="/account#calendar" className="font-medium text-foreground underline underline-offset-4">
+              Get them in your calendar app
+            </Link>
+          </p>
+        </div>
+        <div role="group" aria-label="View" className="flex rounded-lg border border-border p-0.5">
+          {VIEWS.map((view) => {
+            const Icon = view.icon;
+            const pressed = view.value === (calendarView ? "CALENDAR" : "LIST");
+            return (
+              <Button
+                key={view.value}
+                variant="ghost"
+                aria-pressed={pressed}
+                onClick={() => updatePreferences({ upcomingView: view.value })}
+                className={cn(
+                  "h-9 gap-2 rounded-md px-3",
+                  pressed && "bg-charcoal text-nav-text hover:bg-charcoal-hover hover:text-nav-text",
+                )}
+              >
+                <Icon className="size-5" aria-hidden="true" />
+                {view.label}
+              </Button>
+            );
+          })}
+        </div>
       </div>
 
       {loading && (
@@ -104,7 +139,14 @@ export default function Upcoming() {
         </Alert>
       )}
 
-      {!loading && !loadError && events.length === 0 && (
+      {!loading && !loadError && calendarView && (
+        <UpcomingCalendar
+          events={buildEvents(applications, true)}
+          renderEvent={(event) => <EventRow key={`${event.type}-${event.app.id}`} event={event} showDay={false} />}
+        />
+      )}
+
+      {!loading && !loadError && !calendarView && events.length === 0 && (
         <Card className="py-12">
           <CardContent className="flex flex-col items-center gap-3 text-center">
             <CalendarDays className="size-6 text-text-subtle" aria-hidden="true" />
@@ -118,6 +160,7 @@ export default function Upcoming() {
 
       {!loading &&
         !loadError &&
+        !calendarView &&
         GROUPS.map((group) => {
           const groupEvents = events.filter((event) => groupFor(event.days) === group);
           if (groupEvents.length === 0) return null;
@@ -145,7 +188,8 @@ export default function Upcoming() {
   );
 }
 
-function EventRow({ event }) {
+// showDay: false in the calendar, where the chosen day is already the heading.
+function EventRow({ event, showDay: allowDay = true }) {
   const { app, type, when, days } = event;
   const isInterview = type === "interview";
   const Icon = isInterview ? CalendarClock : BellRing;
@@ -159,7 +203,7 @@ function EventRow({ event }) {
     title = "Follow up";
   }
   // Today and Tomorrow already say the day; the other groups need it on each row.
-  const showDay = days < 0 || days > 1;
+  const showDay = allowDay && (days < 0 || days > 1);
 
   return (
     <li className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3 text-sm">

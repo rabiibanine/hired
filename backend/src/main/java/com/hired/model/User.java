@@ -12,6 +12,10 @@ public class User {
     private String passwordHash;
     private boolean shareApplications;
     private List<String> jobInterests = List.of();
+    // BOARD or LIST: how the applications page shows the applications.
+    private String applicationsView = "BOARD";
+    // LIST or CALENDAR: how the Upcoming page shows interviews and follow-ups.
+    private String upcomingView = "LIST";
     // Whether a calendar feed link exists. The link itself is shown only once, when it is created.
     private boolean calendarFeedActive;
     private LocalDateTime createdAt;
@@ -60,6 +64,22 @@ public class User {
 
     public void setShareApplications(boolean shareApplications) {
         this.shareApplications = shareApplications;
+    }
+
+    public String getApplicationsView() {
+        return applicationsView;
+    }
+
+    public void setApplicationsView(String applicationsView) {
+        this.applicationsView = applicationsView;
+    }
+
+    public String getUpcomingView() {
+        return upcomingView;
+    }
+
+    public void setUpcomingView(String upcomingView) {
+        this.upcomingView = upcomingView;
     }
 
     public List<String> getJobInterests() {
