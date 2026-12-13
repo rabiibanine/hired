@@ -16,7 +16,7 @@ import javax.sql.DataSource;
 @ApplicationScoped
 public class UserDAO {
 
-    private static final String SELECT_COLUMNS = "SELECT id, email, full_name, password_hash, share_applications, job_interests, applications_view, upcoming_view, "
+    private static final String SELECT_COLUMNS = "SELECT id, email, full_name, password_hash, share_applications, job_interests, applications_view, upcoming_view, avatar_url, "
         + "calendar_token_hash IS NOT NULL AS calendar_feed_active, created_at FROM users";
 
     @Resource(lookup = "java:jboss/datasources/HiredDS")
@@ -148,6 +148,7 @@ public class UserDAO {
         user.setId(rs.getLong("id"));
         user.setEmail(rs.getString("email"));
         user.setFullName(rs.getString("full_name"));
+        user.setAvatarUrl(rs.getString("avatar_url"));
         user.setPasswordHash(rs.getString("password_hash"));
         user.setShareApplications(rs.getBoolean("share_applications"));
         List<String> interests = new ArrayList<>();

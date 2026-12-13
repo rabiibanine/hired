@@ -23,6 +23,9 @@ CREATE TABLE users (
     applications_view ENUM('BOARD', 'LIST') NOT NULL DEFAULT 'BOARD',
     -- How the Upcoming page shows interviews and follow-ups: a list by date, or a month calendar.
     upcoming_view ENUM('LIST', 'CALENDAR') NOT NULL DEFAULT 'LIST',
+    -- Optional profile picture: a path to an image the frontend serves (e.g. /theoriginalpizzacat.jpg). Only the
+    -- sample data sets it; there is no upload, so the app never stores files.
+    avatar_url VARCHAR(255) NULL,
     -- Calendar subscription: SHA-256 (hex) of the secret in the user's calendar feed URL; NULL = no feed.
     -- Only the hash is stored, like a password, so a copy of the database cannot be used to read calendars.
     calendar_token_hash CHAR(64) NULL,

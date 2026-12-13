@@ -9,6 +9,8 @@ public class User {
     private Long id;
     private String email;
     private String fullName;
+    // Path of a profile picture, or null (the frontend then shows the first letter of the name).
+    private String avatarUrl;
     private String passwordHash;
     private boolean shareApplications;
     private List<String> jobInterests = List.of();
@@ -45,6 +47,14 @@ public class User {
 
     public void setFullName(String fullName) {
         this.fullName = fullName;
+    }
+
+    public String getAvatarUrl() {
+        return avatarUrl;
+    }
+
+    public void setAvatarUrl(String avatarUrl) {
+        this.avatarUrl = avatarUrl;
     }
 
     // Transient so the hash can never end up in a JSON response.
