@@ -1,0 +1,12 @@
+# Same line endings on every computer. A Windows clone with core.autocrlf would otherwise turn text files into
+# CRLF, which breaks the scripts that run inside the Linux containers (the WildFly CLI script, the SQL init
+# scripts) and the .ics/.csv tests. Git detects binary files itself; the list below only makes it explicit.
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.ico binary
+*.pdf binary
+*.woff binary
+*.woff2 binary
