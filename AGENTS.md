@@ -29,7 +29,7 @@ branding/         logo master files + BRAND.md (visual source of truth)
 frontend/         React app (Vite)            -> frontend/AGENTS.md
 backend/          Java WAR (Maven, servlets)  -> backend/AGENTS.md
 database/         hired.sql (schema, source of truth), sample_data.sql
-docs/             STATUS.md, DECISIONS.md, API.md (shared working memory)
+docs/             STATUS.md, DECISIONS.md, API.md (shared working memory), DEMO.md (demo script)
 documentation/    course deliverables (specs, diagrams, screenshots). Do not edit unless asked.
 ```
 
@@ -40,7 +40,7 @@ documentation/    course deliverables (specs, diagrams, screenshots). Do not edi
 | Frontend | React 19, Vite 8, React Router 7 (`react-router-dom`), Tailwind CSS 4, shadcn/ui (Base UI variant), lucide-react. JavaScript (`.jsx`/`.js`), no TypeScript |
 | Backend  | Java (compiled for release 21, runs on JDK 25), Jakarta EE 11 Web API, plain Servlets + Filters, JDBC DAOs, JSON-B                                         |
 | Server   | WildFly 42 (Jakarta EE 11) on JDK 25, in Docker (`compose.yaml` service `wildfly`, image built by `backend/Dockerfile`)                                    |
-| Mail     | GreenMail 2.1.3 test mail server in Docker (`compose.yaml` service `mail`), standing in for a user's mailbox: `demo@hired.test`, SMTP `localhost:3025`, IMAP `localhost:3143` |
+| Mail     | GreenMail 2.1.3 test mail server in Docker (`compose.yaml` service `mail`), standing in for a user's mailbox: `rabii@hired.test`, SMTP `localhost:3025`, IMAP `localhost:3143` |
 | Database | MySQL 9.7 (Docker, `compose.yaml`), database `hired`, accessed only through the WildFly DataSource `java:jboss/datasources/HiredDS`                        |
 
 ## Running

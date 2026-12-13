@@ -65,7 +65,8 @@ src/
                    ProtectedRoute, Logo, AiImport, EmailSuggestion, CollapsibleCard,
                    DeleteApplicationButton, ApplicationBoard, BoardCard, SmartPaste,
                    FollowUpDraft, AiNotice, JobInterestsPicker, InboxSuggestions, MailboxCard,
-                   PageColumns (main column + side column on wide screens), UpcomingCalendar
+                   PageColumns (main column + side column on wide screens), UpcomingCalendar,
+                   PageLoading (shown while a page loads on demand)
   components/ui/   shadcn components (generated)
   pages/           Login, Register, Account, Dashboard, ApplicationDetail, ApplicationForm, Upcoming, Insights,
                    Discover, Welcome
@@ -75,7 +76,7 @@ src/
   context/         AuthContext.jsx
   hooks/           useAuth.js
   lib/             utils.js (cn helper), dates.js (date helpers), statuses.js (status list),
-                   timeline.js (status history -> timeline steps, days to first answer),
+                   timeline.js (status history -> timeline steps, days to first answer, interviews awaiting an update),
                    sorting.js (dashboard sort options), board.js (board columns),
                    images.js (screenshot checks, Base64), suggestions.js (AI suggestion -> form changes)
 ```
