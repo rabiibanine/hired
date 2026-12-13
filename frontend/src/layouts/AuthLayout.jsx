@@ -1,6 +1,8 @@
 import { LoaderCircle } from "lucide-react";
+import { Suspense } from "react";
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 import Logo from "@/components/Logo";
+import PageLoading from "@/components/PageLoading";
 import { useAuth } from "@/hooks/useAuth";
 
 /**
@@ -26,7 +28,9 @@ export default function AuthLayout() {
     <div className="flex min-h-svh flex-col items-center justify-center gap-6 bg-background px-4 py-12">
       <Logo className="h-12" />
       <div className="w-full max-w-sm">
-        <Outlet />
+        <Suspense fallback={<PageLoading />}>
+          <Outlet />
+        </Suspense>
       </div>
     </div>
   );
