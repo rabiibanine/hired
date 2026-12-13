@@ -69,7 +69,7 @@ services:
         condition: service_started
 
   # Test mail server: real SMTP (to send emails) and IMAP (to read them), standing in for a user's own mailbox. It keeps
-  # mail in memory, so mailboxes are empty after every restart. It has one mailbox from the start, demo@hired.test,
+  # mail in memory, so mailboxes are empty after every restart. It has one mailbox from the start, rabii@hired.test,
   # with the public sample password from sample_data.sql and the README (not a secret): the demo account connects it
   # in Account settings. ("login:password@domain" matters: GreenMail creates a mailbox for any other address that
   # receives mail on its own, with the address as password. Only reachable from this computer.)
@@ -80,7 +80,7 @@ services:
     environment:
       GREENMAIL_OPTS: >-
         -Dgreenmail.setup.test.smtp -Dgreenmail.setup.test.imap -Dgreenmail.hostname=0.0.0.0
-        -Dgreenmail.users=demo:demo1234@hired.test
+        -Dgreenmail.users=rabii:demo1234@hired.test
         -Dgreenmail.users.login=email
     ports:
       # Only reachable from this machine: send test emails to localhost:3025 (SMTP, e.g. from Thunderbird);
