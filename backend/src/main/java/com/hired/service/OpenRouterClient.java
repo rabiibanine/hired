@@ -84,6 +84,7 @@ public class OpenRouterClient implements AiClient {
 
         int status = response.statusCode();
         if (status == 429) {
+            LOGGER.warning("OpenRouter answered HTTP 429 (usage limit) for model " + model);
             throw new AiUnavailableException("The AI service is busy (free usage limit). Try again in a minute.", true);
         }
         if (status != 200) {

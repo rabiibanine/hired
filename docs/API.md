@@ -74,6 +74,8 @@ The password hash is never included in any response. `shareApplications` is the 
 | `users`            | `id`, `email` (unique), `full_name`, `password_hash`, `share_applications`, `job_interests` (comma-separated), `calendar_token_hash` (SHA-256 hex, unique), `created_at` |
 | `job_applications` | `id`, `user_id` (FK -> users, cascade delete), `company`, `position`, `job_url`, `status`, `applied_date`, `interview_at`, `follow_up_date`, `notes`, `archived_at`, `created_at`, `updated_at` |
 | `application_events` | `id`, `application_id` (FK -> job_applications, cascade delete), `status`, `changed_at` |
+| `mail_accounts` | `user_id` (PK, FK -> users, cascade delete), `imap_host`, `imap_port`, `use_ssl`, `username`, `password_encrypted` (AES-256-GCM, Base64), `uid_validity`, `last_uid`, `connected_at`, `last_checked_at`, `last_error` |
+| `inbox_emails` | `id`, `user_id` (FK -> users, cascade delete), `message_id` (unique per user), `subject`, `received_at`, `application_id` (FK -> job_applications, cascade delete), `suggested_status`, `suggested_interview_at`, `suggested_follow_up_date`, `reason`, `state` |
 
 `createdAt`, `updatedAt`, `statusChangedAt` and `changedAt` are server timestamps in UTC (no zone in the string); `appliedDate`, `interviewAt` and `followUpDate` are the user's own local values.
 
@@ -327,6 +329,70 @@ No session needed (`AuthenticationFilter` lets exactly this path through). Respo
 
 Errors: `404` "Calendar not found" for a malformed, reset or removed link (the same answer for all three).
 
+## Email sync (login required)
+
+A user connects their own mailbox over IMAP (`/api/mailbox`). Every `MAIL_POLL_SECONDS` (default 3600) the server reads the emails that arrived since the last check (by IMAP UID, read-only and with peek, so nothing is marked read), skips every email that does not name one of the user's companies (not stored, not sent to the AI), and runs the rest through the same AI as smart paste (`/api/ai/classify`). Only the subject and the suggested change are stored (`inbox_emails`), never the email body. Nothing changes in an application until the user applies a suggestion.
+
+MailAccount (the password, encrypted with AES-256-GCM in `mail_accounts`, is never returned):
+
+```json
+{ "imapHost": "imap.gmail.com", "imapPort": 993, "useSsl": true, "username": "me@gmail.com",
+  "connectedAt": "2026-12-13T00:02:27", "lastCheckedAt": "2026-12-13T01:02:27", "lastError": null }
+```
+
+`lastError`: the last check's error for the user (for example a revoked app password), `null` when it worked.
+
+### GET /api/mailbox
+
+Response `200`: `{ "mailbox": MailAccount or null, "available": true, "testServer": "mail:3143" }`. `available` is `false` when the server has no `MAIL_ENCRYPTION_KEY`; `testServer` is the local test mail server (`host:port`, from `MAIL_TEST_SERVER`) or `null`.
+
+### PUT /api/mailbox
+
+Request: `{ "host": "imap.gmail.com", "port": 993, "email": "me@gmail.com", "password": "app password" }`. Logs in once to test it, then stores the mailbox (replacing a connected one). Only emails that arrive afterwards are read. Response `200` with the MailAccount.
+
+Rules: `host` a host name (letters, digits, dots, dashes); `port` must be 993 (IMAP over SSL, the certificate is checked), except exactly the `MAIL_TEST_SERVER` host and port, which is used without SSL; `email` required, max 255; `password` required, max 500.
+
+Errors: `400` with the validation message, "The mail server did not accept this email address and password. For Gmail, use an app password." or "Could not reach the mail server. Check the server name and port."; `503` "Email sync is not set up on this server.".
+
+### DELETE /api/mailbox
+
+Disconnects (the stored password is deleted). Suggestions already made stay. Response `204`. Errors: `404` "No mailbox is connected".
+
+InboxEmail:
+
+```json
+{
+  "id": 1,
+  "subject": "Interview invitation - Java Developer Intern",
+  "receivedAt": "2026-12-13T00:02:52",
+  "applicationId": 2,
+  "company": "Globex",
+  "position": "Java Developer Intern",
+  "currentStatus": "APPLIED",
+  "suggestion": { "status": "INTERVIEW", "interviewAt": "2026-12-18T11:00:00", "followUpDate": null,
+                  "reason": "Invited to an interview with Globex on December 18, 2026 at 11:00." },
+  "state": "PENDING"
+}
+```
+
+`suggestion` holds only what would change (fields that equal the application's current values are `null`). `state`: `PENDING`, `APPLIED`, `DISMISSED`, or `IGNORED` (names a company but is not about one of the user's applications, or brings nothing new). `company`, `position` and `currentStatus` are read from the application when it is requested.
+
+### GET /api/inbox
+
+Response `200`: `{ "connected": true, "lastCheckedAt": "...", "lastError": null, "pending": [InboxEmail, ...], "recent": [InboxEmail, ...] }`. `pending` oldest first; `recent` the 5 latest handled emails, newest first. With no mailbox connected, `connected` is `false` (the dashboard then links to Account settings).
+
+### POST /api/inbox/check
+
+Reads the user's mailbox now, then answers like `GET /api/inbox` plus `"aiBusy": true|false` (also when no mailbox is connected). Can take 10-30 seconds per matching email (one AI call each). If the AI fails, it is tried once more after 3 seconds; if it fails again, the check stops at that email (it is read again at the next check) and `aiBusy` is `true`. Errors: `503` with the reason (mail server unreachable, login no longer accepted, password can no longer be decrypted), also saved as `lastError`.
+
+### POST /api/inbox/{id}/apply
+
+Saves the suggested change through the normal application update (validation and status history included) and marks the email applied. Response `200` with the updated JobApplication. Errors: `404` "Suggestion not found" (not the user's, already handled, or its application is gone).
+
+### POST /api/inbox/{id}/dismiss
+
+Response `204`. Errors: `404` "Suggestion not found".
+
 ## Discover endpoint (login required)
 
 ### GET /api/discover
@@ -374,4 +440,5 @@ Search (`q`, optional, at most 100 characters): only jobs where at least one sea
 - 2026-12-13: `PUT /api/auth/password` and `DELETE /api/auth/me`.
 - 2026-12-13: Discover: `GET /api/discover` (with `?q=` search), `PUT /api/auth/sharing`, `PUT /api/auth/interests`, `shareApplications` and `jobInterests` on User.
 - 2026-12-13: calendar subscription: `POST`/`DELETE /api/calendar/link`, `GET /api/calendar/{secret}.ics`, `calendarFeedActive` on User.
+- 2026-12-13: email sync: `GET/PUT/DELETE /api/mailbox`, `GET /api/inbox`, `POST /api/inbox/check`, `POST /api/inbox/{id}/apply`, `POST /api/inbox/{id}/dismiss`.
 - 2026-12-13: archiving: `archivedAt` on JobApplication, `POST` and `DELETE /api/applications/{id}/archive`.

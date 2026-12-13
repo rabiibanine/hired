@@ -2,6 +2,7 @@ import { CalendarSync, Check, CircleAlert, Compass, Copy, KeyRound, Target, Tras
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import JobInterestsPicker from "@/components/JobInterestsPicker";
+import MailboxCard from "@/components/MailboxCard";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
   AlertDialog,
@@ -44,6 +45,7 @@ export default function Account() {
       <ChangePasswordCard />
       <JobInterestsCard />
       <CalendarCard />
+      <MailboxCard />
       <SharingCard />
       <DeleteAccountCard />
     </div>

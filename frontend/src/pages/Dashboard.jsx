@@ -16,6 +16,7 @@ import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import ApplicationBoard from "@/components/ApplicationBoard";
 import ApplicationCard from "@/components/ApplicationCard";
+import InboxSuggestions from "@/components/InboxSuggestions";
 import NeedsAttention from "@/components/NeedsAttention";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -199,6 +200,13 @@ export default function Dashboard() {
 
       {!loading && !loadError && (
         <>
+          {!showArchived && (
+            <InboxSuggestions
+              onApplied={(updated) =>
+                setApplications((current) => current.map((app) => (app.id === updated.id ? updated : app)))
+              }
+            />
+          )}
           {!showArchived && <NeedsAttention applications={active} />}
 
           {showArchived && (

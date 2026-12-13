@@ -34,9 +34,9 @@ Request flow: `AuthenticationFilter` -> Servlet -> Service -> DAO -> MySQL.
 | `com.hired.controller` | Servlets. Parse the request, call the service, write the JSON response. No SQL, no business rules.                               |
 | `com.hired.service`    | Business rules and validation. No servlet API classes (no `HttpServletRequest`). `AiService` builds prompts and checks AI answers through the `AiClient` interface; `GeminiClient` and `OpenRouterClient` are the only classes that call an AI provider (JDK `HttpClient`), and `AiClientProducer` picks one (plus `FallbackAiClient`) from `.env`. |
 | `com.hired.dao`        | JDBC only. One DAO per table, maps rows to and from model objects. No business rules. `DiscoverDAO` is the one read-only DAO across tables (see Database). |
-| `com.hired.model`      | Plain JavaBeans: `User`, `JobApplication`, `ApplicationDraft`, `StatusSuggestion`, `DiscoverJob`, enum `JobStatus`. Public no-arg constructor, getters and setters (JSON-B needs them). |
+| `com.hired.model`      | Plain JavaBeans: `User`, `JobApplication`, `ApplicationDraft`, `StatusSuggestion`, `DiscoverJob`, `InboxEmail`, `MailAccount`, enum `JobStatus`. Public no-arg constructor, getters and setters (JSON-B needs them). |
 | `com.hired.filter`     | `AuthenticationFilter`.                                                                                                          |
-| `com.hired.util`       | `JsonUtil` (JSON-B helpers), `PasswordUtil` (PBKDF2), `CalendarUtil` (.ics), `CsvUtil`, `TokenUtil` (calendar feed secrets).      |
+| `com.hired.util`       | `JsonUtil` (JSON-B helpers), `PasswordUtil` (PBKDF2), `CalendarUtil` (.ics), `CsvUtil`, `TokenUtil` (calendar feed secrets), `MailTextUtil` (HTML email to text), `CryptoUtil` (AES-GCM for mailbox passwords). |
 
 ### Wiring (CDI)
 
@@ -115,6 +115,7 @@ public class JobApplicationServlet extends HttpServlet {
 - Schema source of truth: `database/hired.sql`. A schema change updates `hired.sql` and the data model in `docs/API.md` together.
 - Tables: `users`, `job_applications`, `application_events` (status history: no `user_id`, so reads join `job_applications` and filter on its `user_id`; written by `JobApplicationDAO` in the same transaction through `ApplicationEventDAO.insert(conn, ...)`). Table and column names are snake_case; Java names are camelCase; the DAO maps between them.
 - Every `job_applications` query includes `user_id = ?`, including get, update and delete by id. A row that exists but belongs to someone else is treated as not found (404).
+- `mail_accounts` and `inbox_emails` (email sync, `MailAccountDAO`, `InboxEmailDAO`): keyed by `user_id`, so every query filters on it like `job_applications`. Store only the subject and the suggestion, never the email body; the mailbox password only as `CryptoUtil` output.
 - Exception: `DiscoverDAO` (read-only, across tables) reads other users' applications for Discover. Its queries must keep `u.share_applications = TRUE` and `a.user_id <> ?`, and must never select notes, interview or follow-up dates, or user names and emails. Scoring lives in `DiscoverService`.
 - `PreparedStatement` with parameters only.
 - Dates: `LocalDate` for `DATE` columns, `LocalDateTime` for timestamps, read with `rs.getObject("column", LocalDate.class)`.
@@ -143,6 +144,14 @@ public class JobApplicationServlet extends HttpServlet {
 | `q` (Discover search) | Optional, max 100 characters                                              |
 
 Validation failures throw a dedicated exception that the servlet turns into a 400 with the message.
+
+## Email sync
+
+- `MailboxReader` is the only class that talks to mail servers (Jakarta Mail, IMAP): read-only, with peek (never marks emails read), only emails newer than the stored UID. `MailboxService` connects and disconnects (validation, login test, encryption; `MAIL_ENCRYPTION_KEY` from `.env`). `MailPoller` runs `InboxService.checkAll()` every `MAIL_POLL_SECONDS` on WildFly's `ManagedScheduledExecutorService`; never start threads yourself.
+- Only real mail servers on port 993 with SSL; plain IMAP only for exactly `MAIL_TEST_SERVER`. Do not loosen this (it keeps the server from probing other hosts).
+- `InboxService` sends an email to the AI (`AiService.classify`, as for smart paste) only when it names one of the user's companies. A suggestion is applied only by the user, through `JobApplicationService.update`.
+- Never log or store email content (bodies, senders) or the mailbox password; log counts and states only.
+- Status codes: `PUT /api/mailbox` answers a refused login or unreachable server with 400 (the user fixes the form); `POST /api/inbox/check` answers them with 503.
 
 ## Do not
 
