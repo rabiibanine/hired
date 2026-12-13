@@ -17,8 +17,9 @@ It is a university Java Enterprise Edition course project. The team must be able
 4. Next steps: one interview date and time and one follow-up date per application, a "Needs attention" list on the dashboard, a calendar file (.ics) download for the interview, and search.
 5. AI import (Google Gemini or OpenRouter, chosen in `.env`): prefill the create form from a pasted job posting or screenshot, and suggest a status change from a pasted email. Suggestions only; the user saves.
 6. Discover: a ranked, searchable feed of jobs other users track, from users who opt in to anonymous sharing (company, position, job link only; a job needs 2+ users), personalized by the user's applications and the job interests asked after registration.
+7. Email sync: users connect their own mailbox (IMAP with an app password; locally a GreenMail test mail server in Docker), Hired checks it hourly, and the dashboard shows the AI's suggested changes with Apply and Dismiss. Suggestions only; the email body is never stored; the mailbox password is stored encrypted.
 
-Out of scope unless `docs/STATUS.md` lists it: companies, an interviews table (several rounds), reminder notifications, feedback, profile editing (except changing the password, job interests, Discover sharing and deleting the account), file uploads, emails, admin features, dark mode, translations. Do not build or scaffold these. If a task seems to need one, ask.
+Out of scope unless `docs/STATUS.md` lists it: companies, an interviews table (several rounds), reminder notifications, feedback, profile editing (except changing the password, job interests, Discover sharing and deleting the account), file uploads, sending emails (reading them is item 7), admin features, dark mode, translations. Do not build or scaffold these. If a task seems to need one, ask.
 
 ## Repository map
 
@@ -39,6 +40,7 @@ documentation/    course deliverables (specs, diagrams, screenshots). Do not edi
 | Frontend | React 19, Vite 8, React Router 7 (`react-router-dom`), Tailwind CSS 4, shadcn/ui (Base UI variant), lucide-react. JavaScript (`.jsx`/`.js`), no TypeScript |
 | Backend  | Java (compiled for release 21, runs on JDK 25), Jakarta EE 11 Web API, plain Servlets + Filters, JDBC DAOs, JSON-B                                         |
 | Server   | WildFly 42 (Jakarta EE 11) on JDK 25, in Docker (`compose.yaml` service `wildfly`, image built by `backend/Dockerfile`)                                    |
+| Mail     | GreenMail 2.1.3 test mail server in Docker (`compose.yaml` service `mail`), standing in for a user's mailbox: `demo@hired.test`, SMTP `localhost:3025`, IMAP `localhost:3143` |
 | Database | MySQL 9.7 (Docker, `compose.yaml`), database `hired`, accessed only through the WildFly DataSource `java:jboss/datasources/HiredDS`                        |
 
 ## Running
@@ -64,7 +66,7 @@ The WildFly server setup (MySQL driver, `HiredDS` datasource) lives in `backend/
 
 ## Allowed technologies
 
-- Backend: Jakarta Servlets, Filters, HttpSession, CDI (`@ApplicationScoped`, `@Inject`), JSON-B, JDBC with `PreparedStatement`, DataSource via JNDI (`@Resource`), Maven, WildFly.
+- Backend: Jakarta Servlets, Filters, HttpSession, CDI (`@ApplicationScoped`, `@Inject`), JSON-B, JDBC with `PreparedStatement`, DataSource via JNDI (`@Resource`), Jakarta Mail (IMAP, email sync only), Jakarta Concurrency (`ManagedScheduledExecutorService`, email sync only), Maven, WildFly.
 - Frontend: only the packages already in `frontend/package.json`.
 
 ## Not allowed without asking first
@@ -88,7 +90,8 @@ If a task seems to need something outside the allowed list, stop and ask instead
 - Never commit secrets: passwords, database credentials, `.env` files. Credentials live only in `.env`; the WildFly datasource reads them from the container environment at startup.
 - SQL only through `PreparedStatement` with parameters. Never build SQL by concatenating input.
 - Every query on user data is restricted to the logged-in user's id, taken from the session (for the calendar feed, from the secret in its URL, see `CalendarFeedService`). The one exception is `DiscoverDAO`: it reads other users' rows only when they opted in, and returns only company, position, job link and counts (see `docs/DECISIONS.md`).
-- Never return, print or log passwords or password hashes.
+- Never return, print or log passwords or password hashes (connected mailbox passwords included; they are stored only encrypted, see `CryptoUtil`).
+- Never log or store the content of a user's emails.
 - Validate all input on the backend. Frontend validation is only for user experience.
 
 ## Working memory: docs/

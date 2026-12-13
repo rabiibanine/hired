@@ -1,4 +1,5 @@
-# Local development environment for Hired: MySQL and the backend (WildFly with hired.war).
+# Local development environment for Hired: MySQL, the backend (WildFly with hired.war) and a test mail server
+# (GreenMail) that stands in for a user's own mailbox (Gmail, for example) in the email sync demo.
 #   Start:            docker compose up -d --build     (API at http://localhost:8080/hired/api)
 #   After a backend code change:
 #                     docker compose up -d --build wildfly
@@ -52,6 +53,11 @@ services:
       OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
       OPENROUTER_MODEL: ${OPENROUTER_MODEL:-}
       OPENROUTER_BASE_URL: ${OPENROUTER_BASE_URL:-}
+      # Email sync: users connect their own mailbox (IMAP). Hired keeps their mailbox passwords encrypted with this key.
+      MAIL_ENCRYPTION_KEY: ${MAIL_ENCRYPTION_KEY:?Set MAIL_ENCRYPTION_KEY in .env (see .env.example)}
+      # The local test mail server below: the only mail server Hired may reach without SSL (host:port).
+      MAIL_TEST_SERVER: mail:3143
+      MAIL_POLL_SECONDS: ${MAIL_POLL_SECONDS:-3600}
       TZ: UTC
     ports:
       # Only reachable from this machine. The Vite dev server proxies /api here.
@@ -59,6 +65,28 @@ services:
     depends_on:
       mysql:
         condition: service_healthy
+      mail:
+        condition: service_started
+
+  # Test mail server: real SMTP (to send emails) and IMAP (to read them), standing in for a user's own mailbox. It keeps
+  # mail in memory, so mailboxes are empty after every restart. It has one mailbox from the start, demo@hired.test,
+  # with the public sample password from sample_data.sql and the README (not a secret): the demo account connects it
+  # in Account settings. ("login:password@domain" matters: GreenMail creates a mailbox for any other address that
+  # receives mail on its own, with the address as password. Only reachable from this computer.)
+  mail:
+    image: greenmail/standalone:2.1.3
+    container_name: hired-mail
+    restart: unless-stopped
+    environment:
+      GREENMAIL_OPTS: >-
+        -Dgreenmail.setup.test.smtp -Dgreenmail.setup.test.imap -Dgreenmail.hostname=0.0.0.0
+        -Dgreenmail.users=demo:demo1234@hired.test
+        -Dgreenmail.users.login=email
+    ports:
+      # Only reachable from this machine: send test emails to localhost:3025 (SMTP, e.g. from Thunderbird);
+      # localhost:3143 (IMAP) lets a mail app open the same mailboxes.
+      - "127.0.0.1:3025:3025"
+      - "127.0.0.1:3143:3143"
 
 volumes:
   mysql-data:

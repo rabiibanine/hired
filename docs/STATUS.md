@@ -12,12 +12,13 @@ How to use this file (agents and humans):
 
 ## Next, in order
 
-1. Email sync: decide between a local test mailbox (GreenMail over IMAP, needs a Docker service and the Jakarta Mail API dependency) and a demo inbox; out of scope in AGENTS.md until decided.
+1. (none planned)
 
 Dropped: interview prep, .eml drop, adding several applications at once.
 
 ## Done
 
+- [x] Email sync: users connect their own mailbox (Account settings, `MailboxCard`; IMAP 993/SSL with an app password, or the GreenMail test server `demo@hired.test` in compose). Password AES-256-GCM encrypted (`CryptoUtil`, `MAIL_ENCRYPTION_KEY`). `MailPoller` checks every connected mailbox hourly; only new emails (UID), read-only with peek; only emails naming a tracked company go to `AiService.classify`; "From your emails" dashboard card (Apply/Dismiss/Check now). Tables `mail_accounts`, `inbox_emails` (migration `005_email_sync.sql`). `.gitattributes` (LF), README "Moving to another computer". The AI is tried twice per email; when it still fails, Check now shows "the AI is busy" (`aiBusy`) and the email waits for the next check; 429 refusals are logged. 75 unit tests.
 - [x] Calendar subscription: "Calendar subscription" card in Account settings (create link, shown once; new link; turn off), `GET /api/calendar/{secret}.ics` without a session (interviews + all-day follow-ups, archived left out, no notes), secret hashed with SHA-256 (`TokenUtil`), migration `004_calendar_feed.sql`, link from Upcoming. 62 unit tests. Demo with Thunderbird (Synchronize); Google cannot reach localhost.
 - [x] Discover (`/discover`, nav item): jobs other users track, ranked by 0.6 title match + 0.25 company responsiveness + 0.15 freshness, with reasons; "Add to my applications" prefills the form. Opt-in anonymous sharing in Account settings (`PUT /api/auth/sharing`, `users.share_applications`, migration `003_share_applications.sql`); a job needs 2+ sharing users and must be from the last 60 days. Search (`?q=`, full matches first). Job interests asked on `/welcome` after registering and in Account settings (`PUT /api/auth/interests`) personalize new accounts. Bottom nav shows icons only on phones. Five extra sample users. 55 unit tests.
 - [x] Follow-up email draft: "Follow-up email" card on the detail page (`POST /api/ai/draft-follow-up`), purpose by status, editable, Copy and Open in email app. AI privacy note shared (`AiNotice`), now provider-neutral. 39 unit tests.
