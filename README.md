@@ -147,6 +147,7 @@ All endpoints are under `http://localhost:8080/hired/api` and send and receive J
 | DELETE | `/auth/me`                         | Delete your account and all its data                              |
 | PUT    | `/auth/sharing`                    | Turn anonymous Discover sharing on or off                         |
 | PUT    | `/auth/interests`                  | The kinds of jobs you are looking for                             |
+| PUT    | `/auth/preferences`                | Save display preferences (board or list, list or calendar)        |
 | GET    | `/applications`                    | Your applications, optional `?status=INTERVIEW`                   |
 | GET    | `/applications/{id}`               | One application                                                   |
 | POST   | `/applications`                    | Add an application                                                |

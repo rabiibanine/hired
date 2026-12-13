@@ -16,7 +16,7 @@ import javax.sql.DataSource;
 @ApplicationScoped
 public class UserDAO {
 
-    private static final String SELECT_COLUMNS = "SELECT id, email, full_name, password_hash, share_applications, job_interests, "
+    private static final String SELECT_COLUMNS = "SELECT id, email, full_name, password_hash, share_applications, job_interests, applications_view, upcoming_view, "
         + "calendar_token_hash IS NOT NULL AS calendar_feed_active, created_at FROM users";
 
     @Resource(lookup = "java:jboss/datasources/HiredDS")
@@ -81,6 +81,22 @@ public class UserDAO {
         }
     }
 
+    /**
+     * Saves the view preferences; a null value keeps the stored one (COALESCE), so one fixed query saves either or
+     * both. Returns false when the user no longer exists.
+     */
+    public boolean updatePreferences(long id, String applicationsView, String upcomingView) throws SQLException {
+        try (Connection conn = dataSource.getConnection();
+             PreparedStatement ps = conn.prepareStatement("UPDATE users SET "
+                 + "applications_view = COALESCE(?, applications_view), upcoming_view = COALESCE(?, upcoming_view) "
+                 + "WHERE id = ?")) {
+            ps.setString(1, applicationsView);
+            ps.setString(2, upcomingView);
+            ps.setLong(3, id);
+            return ps.executeUpdate() > 0;
+        }
+    }
+
     /** Replaces the job interests (stored comma-separated). Returns false when the user no longer exists. */
     public boolean updateJobInterests(long id, List<String> interests) throws SQLException {
         try (Connection conn = dataSource.getConnection();
@@ -140,6 +156,8 @@ public class UserDAO {
             interests.addAll(List.of(stored.split(",")));
         }
         user.setJobInterests(interests);
+        user.setApplicationsView(rs.getString("applications_view"));
+        user.setUpcomingView(rs.getString("upcoming_view"));
         user.setCalendarFeedActive(rs.getBoolean("calendar_feed_active"));
         user.setCreatedAt(rs.getObject("created_at", LocalDateTime.class));
         return user;

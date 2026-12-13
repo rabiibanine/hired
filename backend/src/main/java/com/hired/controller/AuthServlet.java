@@ -93,7 +93,7 @@ public class AuthServlet extends HttpServlet {
     @Override
     protected void doPut(HttpServletRequest request, HttpServletResponse response) throws IOException {
         String path = request.getPathInfo();
-        boolean otherPut = "/sharing".equals(path) || "/interests".equals(path);
+        boolean otherPut = "/sharing".equals(path) || "/interests".equals(path) || "/preferences".equals(path);
         handleAccountChange(request, response, "PUT", otherPut ? path : "/password");
     }
 
@@ -102,7 +102,7 @@ public class AuthServlet extends HttpServlet {
         handleAccountChange(request, response, "DELETE", "/me");
     }
 
-    // PUT /password, /sharing and /interests and DELETE /me, with the same error handling as POST.
+    // PUT /password, /sharing, /interests and /preferences and DELETE /me, with the same error handling as POST.
     private void handleAccountChange(HttpServletRequest request, HttpServletResponse response, String method,
                                      String acceptedPath) throws IOException {
         String path = request.getPathInfo();
@@ -114,6 +114,8 @@ public class AuthServlet extends HttpServlet {
                 updateSharing(request, response);
             } else if ("/interests".equals(path)) {
                 updateJobInterests(request, response);
+            } else if ("/preferences".equals(path)) {
+                updatePreferences(request, response);
             } else if ("PUT".equals(method)) {
                 changePassword(request, response);
             } else {
@@ -157,6 +159,19 @@ public class AuthServlet extends HttpServlet {
         JsonUtil.write(response, 200, user);
     }
 
+    private void updatePreferences(HttpServletRequest request, HttpServletResponse response) throws Exception {
+        Map<String, Object> body = readBody(request);
+        HttpSession session = request.getSession(false);
+        User user = authService.updatePreferences((Long) session.getAttribute("userId"),
+            getString(body, "applicationsView"), getString(body, "upcomingView"));
+        if (user == null) {
+            session.invalidate();
+            JsonUtil.writeError(response, 401, "Not logged in");
+            return;
+        }
+        JsonUtil.write(response, 200, user);
+    }
+
     private void updateJobInterests(HttpServletRequest request, HttpServletResponse response) throws Exception {
         Map<String, Object> body = readBody(request);
         Object value = body.get("jobInterests");
@@ -187,7 +202,7 @@ public class AuthServlet extends HttpServlet {
     private boolean isKnownPath(String path) {
         return "/register".equals(path) || "/login".equals(path) || "/logout".equals(path)
             || "/me".equals(path) || "/password".equals(path) || "/sharing".equals(path)
-            || "/interests".equals(path);
+            || "/interests".equals(path) || "/preferences".equals(path);
     }
 
     private void register(HttpServletRequest request, HttpServletResponse response) throws Exception {

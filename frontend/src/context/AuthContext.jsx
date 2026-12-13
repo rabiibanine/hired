@@ -53,13 +53,35 @@ export function AuthProvider({ children }) {
     setUser(await authService.getCurrentUser());
   }
 
+  // Shown at once, then saved; if saving fails, the choice still holds until the page is reloaded.
+  // changes: { applicationsView } and/or { upcomingView }.
+  async function updatePreferences(changes) {
+    setUser((current) => ({ ...current, ...changes }));
+    try {
+      setUser(await authService.updatePreferences(changes));
+    } catch {
+      // A view choice is not worth an error message.
+    }
+  }
+
   async function updateJobInterests(jobInterests) {
     setUser(await authService.updateJobInterests(jobInterests));
   }
 
   return (
     <AuthContext.Provider
-      value={{ user, loading, login, register, logout, deleteAccount, updateSharing, updateJobInterests, refreshUser }}
+      value={{
+        user,
+        loading,
+        login,
+        register,
+        logout,
+        deleteAccount,
+        updateSharing,
+        updateJobInterests,
+        updatePreferences,
+        refreshUser,
+      }}
     >
       {children}
     </AuthContext.Provider>

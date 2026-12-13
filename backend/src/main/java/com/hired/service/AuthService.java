@@ -121,6 +121,23 @@ public class AuthService {
     }
 
     /**
+     * Saves the view preferences that are given (a missing one stays as it is) and returns the updated user, or null
+     * when the user no longer exists.
+     */
+    public User updatePreferences(long userId, String applicationsView, String upcomingView) throws SQLException {
+        if (applicationsView == null && upcomingView == null) {
+            throw new ValidationException("Send applicationsView or upcomingView");
+        }
+        if (applicationsView != null && !"BOARD".equals(applicationsView) && !"LIST".equals(applicationsView)) {
+            throw new ValidationException("applicationsView must be BOARD or LIST");
+        }
+        if (upcomingView != null && !"LIST".equals(upcomingView) && !"CALENDAR".equals(upcomingView)) {
+            throw new ValidationException("upcomingView must be LIST or CALENDAR");
+        }
+        return userDAO.updatePreferences(userId, applicationsView, upcomingView) ? userDAO.findById(userId) : null;
+    }
+
+    /**
      * Replaces the kinds of jobs the user is looking for and returns the updated user, or null when the user no
      * longer exists. An empty list clears them.
      */
