@@ -1,4 +1,4 @@
-import { Archive, ArchiveRestore, ArrowLeft, BellRing, CalendarClock, CalendarDays, CircleAlert, ExternalLink, LoaderCircle, Pencil } from "lucide-react";
+import { Archive, ArchiveRestore, ArrowLeft, BellRing, CalendarCheck, CalendarClock, CalendarDays, CircleAlert, ExternalLink, LoaderCircle, Pencil } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import AddToCalendarLink from "@/components/AddToCalendarLink";
@@ -8,15 +8,17 @@ import StatusBadge from "@/components/StatusBadge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { daysFromToday, formatDate, formatDateTime, relativeDays, utcToLocalDate } from "@/lib/dates";
+import { addDays, daysFromToday, formatDate, formatDateTime, relativeDays, todayIso, utcToLocalDate } from "@/lib/dates";
 import { findStatus } from "@/lib/statuses";
-import { buildTimeline } from "@/lib/timeline";
+import { buildTimeline, interviewAwaitsUpdate } from "@/lib/timeline";
 import { cn } from "@/lib/utils";
 import {
   archiveApplication,
+  changeStatus,
   deleteApplication,
   getApplication,
   restoreApplication,
+  updateFields,
 } from "@/services/applicationService";
 import { listApplicationEvents } from "@/services/eventService";
 
@@ -74,6 +76,19 @@ export default function ApplicationDetail() {
     }
   }
 
+  const interviewPassed = Boolean(application?.interviewAt) && new Date(application.interviewAt) < new Date();
+
+  // The answers to "How did the interview go?". A status change adds a timeline step, so the history is reloaded.
+  async function answerInterview(update) {
+    setActionError("");
+    try {
+      setApplication(await update(application));
+      setEvents(await listApplicationEvents(application.id));
+    } catch (err) {
+      setActionError(err.message);
+    }
+  }
+
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-4">
       <Button
@@ -109,6 +124,14 @@ export default function ApplicationDetail() {
               Insights.
             </p>
           )}
+          {interviewAwaitsUpdate(application) && (
+            <InterviewCheckIn
+              application={application}
+              onOffer={() => answerInterview((app) => changeStatus(app, "OFFER"))}
+              onRejected={() => answerInterview((app) => changeStatus(app, "REJECTED"))}
+              onNoNews={() => answerInterview((app) => updateFields(app, { status: "INTERVIEW", followUpDate: addDays(todayIso(), 7) }))}
+            />
+          )}
           <Card className="gap-5 py-6 shadow-sm">
             <CardContent className="flex flex-col gap-5 px-6">
               <div className="flex flex-wrap items-start justify-between gap-3">
@@ -137,11 +160,11 @@ export default function ApplicationDetail() {
                     "No link"
                   )}
                 </Fact>
-                <Fact icon={CalendarClock} label="Next interview">
+                <Fact icon={CalendarClock} label={interviewPassed ? "Last interview" : "Next interview"}>
                   {application.interviewAt ? (
                     <span className="flex flex-col gap-1">
                       {formatDateTime(application.interviewAt)}
-                      <AddToCalendarLink application={application} />
+                      {!interviewPassed && <AddToCalendarLink application={application} />}
                     </span>
                   ) : (
                     "None planned"
@@ -262,5 +285,54 @@ function Timeline({ steps }) {
         )}
       </CardContent>
     </Card>
+  );
+}
+
+// Shown once an interview has passed and the application was not updated since. Each answer saves at once;
+// "Next round" opens the form, where the next interview date goes.
+function InterviewCheckIn({ application, onOffer, onRejected, onNoNews }) {
+  const [saving, setSaving] = useState(false);
+
+  async function run(action) {
+    setSaving(true);
+    await action();
+    setSaving(false);
+  }
+
+  return (
+    <section aria-labelledby="interview-check-in" className="flex flex-col gap-3 rounded-xl border border-coral-tint-border bg-coral-tint px-5 py-4">
+      <div className="flex items-start gap-3">
+        <CalendarCheck className="mt-0.5 size-5 shrink-0 text-coral-text" aria-hidden="true" />
+        <div>
+          <h2 id="interview-check-in" className="font-display font-semibold">
+            How did the interview go?
+          </h2>
+          <p className="text-sm text-text-secondary">
+            Your interview was {relativeDays(daysFromToday(application.interviewAt))} (
+            {formatDateTime(application.interviewAt)}). Keep this application up to date:
+          </p>
+        </div>
+      </div>
+      <div className="flex flex-wrap gap-2 sm:pl-8">
+        <Button variant="outline" disabled={saving} onClick={() => run(onOffer)} className="h-10 rounded-lg bg-surface">
+          Got an offer
+        </Button>
+        <Button
+          variant="outline"
+          render={<Link to={`/applications/${application.id}/edit`} />}
+          nativeButton={false}
+          className="h-10 rounded-lg bg-surface"
+        >
+          Next round
+        </Button>
+        <Button variant="outline" disabled={saving} onClick={() => run(onNoNews)} className="h-10 rounded-lg bg-surface">
+          No news yet
+        </Button>
+        <Button variant="outline" disabled={saving} onClick={() => run(onRejected)} className="h-10 rounded-lg bg-surface">
+          Rejected
+        </Button>
+      </div>
+      <p className="text-xs text-text-secondary sm:pl-8">"No news yet" sets a follow-up reminder in a week.</p>
+    </section>
   );
 }

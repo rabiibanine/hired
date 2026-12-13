@@ -28,3 +28,19 @@ export function daysToFirstAnswer(application, events) {
   const start = application.appliedDate ?? steps[0].date;
   return Math.max(0, daysBetween(start, answer.date));
 }
+
+/**
+ * True when the interview time has passed, the application still says Applied or Interview, and nothing on it was
+ * changed since the interview: the user has not told Hired how it went yet. Any later edit (a new status, the next
+ * interview date, a follow-up) counts as an answer. updatedAt is UTC; interviewAt is the user's local time.
+ */
+export function interviewAwaitsUpdate(application, now = new Date()) {
+  if (!application.interviewAt || application.archivedAt || !["APPLIED", "INTERVIEW"].includes(application.status)) {
+    return false;
+  }
+  const interview = new Date(application.interviewAt);
+  if (interview > now) {
+    return false;
+  }
+  return !application.updatedAt || new Date(`${application.updatedAt}Z`) < interview;
+}
