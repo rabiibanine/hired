@@ -82,7 +82,7 @@ export default function MailboxCard() {
   const mailbox = state?.mailbox;
 
   return (
-    <Card id="mailbox" className="shadow-sm">
+    <Card id="mailbox" className="scroll-mt-24 shadow-sm">
       <CardHeader>
         <CardTitle className="flex items-center gap-2 font-display text-lg font-semibold">
           <Mail className="size-5 text-text-subtle" aria-hidden="true" />

@@ -18,12 +18,14 @@ import ApplicationBoard from "@/components/ApplicationBoard";
 import ApplicationCard from "@/components/ApplicationCard";
 import InboxSuggestions from "@/components/InboxSuggestions";
 import NeedsAttention from "@/components/NeedsAttention";
+import PageColumns from "@/components/PageColumns";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { useAuth } from "@/hooks/useAuth";
 import { DEFAULT_SORT, SORTS, sortApplications } from "@/lib/sorting";
 import { findStatus, STATUSES } from "@/lib/statuses";
 import { cn } from "@/lib/utils";
@@ -38,6 +40,7 @@ import {
 const ALL = "ALL";
 
 export default function Dashboard() {
+  const { user, updatePreferences } = useAuth();
   const [applications, setApplications] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
@@ -53,7 +56,8 @@ export default function Dashboard() {
   const sortParam = searchParams.get("sort");
   const sort = SORTS.some((option) => option.value === sortParam) ? sortParam : DEFAULT_SORT;
   const showArchived = searchParams.get("archived") === "1";
-  const boardView = searchParams.get("view") === "board";
+  // Board or list is saved on the account (not in the URL), so it stays on every page and visit. Board by default.
+  const boardView = user.applicationsView !== "LIST";
 
   // One request loads everything: the counts need all applications, and filtering happens in the browser.
   useEffect(() => {
@@ -88,13 +92,12 @@ export default function Dashboard() {
 
   // Changes some of the URL settings and keeps the others. Default values are left out of the URL.
   function updateParams(changes, options) {
-    const next = { status: activeStatus, q: query, sort, archived: showArchived, board: boardView, ...changes };
+    const next = { status: activeStatus, q: query, sort, archived: showArchived, ...changes };
     const params = {};
     if (next.status !== ALL) params.status = next.status;
     if (next.q !== "") params.q = next.q;
     if (next.sort !== DEFAULT_SORT) params.sort = next.sort;
     if (next.archived) params.archived = "1";
-    if (next.board) params.view = "board";
     setSearchParams(params, options);
   }
 
@@ -199,15 +202,21 @@ export default function Dashboard() {
       )}
 
       {!loading && !loadError && (
-        <>
-          {!showArchived && (
-            <InboxSuggestions
-              onApplied={(updated) =>
-                setApplications((current) => current.map((app) => (app.id === updated.id ? updated : app)))
-              }
-            />
-          )}
-          {!showArchived && <NeedsAttention applications={active} />}
+        <PageColumns
+          asideLabel="Updates"
+          aside={
+            !showArchived && (
+              <>
+                <InboxSuggestions
+                  onApplied={(updated) =>
+                    setApplications((current) => current.map((app) => (app.id === updated.id ? updated : app)))
+                  }
+                />
+                <NeedsAttention applications={active} />
+              </>
+            )
+          }
+        >
 
           {showArchived && (
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-surface-muted px-4 py-3">
@@ -240,7 +249,7 @@ export default function Dashboard() {
                       key={option.label}
                       variant="ghost"
                       aria-pressed={pressed}
-                      onClick={() => updateParams({ board: option.board })}
+                      onClick={() => updatePreferences({ applicationsView: option.board ? "BOARD" : "LIST" })}
                       className={cn(
                         "h-9 gap-2 rounded-md px-3",
                         pressed && "bg-charcoal text-nav-text hover:bg-charcoal-hover hover:text-nav-text",
@@ -422,7 +431,7 @@ export default function Dashboard() {
               ))}
             </ul>
           )}
-        </>
+        </PageColumns>
       )}
     </div>
   );

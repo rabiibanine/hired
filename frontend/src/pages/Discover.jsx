@@ -1,10 +1,13 @@
 import { CircleAlert, Compass, ExternalLink, LoaderCircle, Plus, Search, Sparkles, Target, Users, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import JobInterestsPicker from "@/components/JobInterestsPicker";
+import PageColumns from "@/components/PageColumns";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { useAuth } from "@/hooks/useAuth";
 import { getDiscoverFeed } from "@/services/discoverService";
 
@@ -21,7 +24,8 @@ function addedText(days) {
 
 /** /discover: jobs other Hired users track, ranked for this user by the backend (see docs/DECISIONS.md). */
 export default function Discover() {
-  const { user } = useAuth();
+  const { user, updateJobInterests } = useAuth();
+  const [interestsError, setInterestsError] = useState("");
   const [jobs, setJobs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
@@ -69,122 +73,152 @@ export default function Discover() {
     setReloadCount((count) => count + 1);
   }
 
+  // Interests are saved at once and the feed is ranked again, so the effect of a choice shows right away.
+  async function changeInterests(next) {
+    setInterestsError("");
+    try {
+      await updateJobInterests(next);
+      retry();
+    } catch (err) {
+      setInterestsError(err.message);
+    }
+  }
+
   return (
     <div className="flex flex-col gap-6">
       <div>
         <h1 className="font-display text-3xl font-bold">Discover</h1>
-        <p className="mt-1 text-text-secondary">
+        <p className="mt-1 max-w-3xl text-text-secondary">
           Jobs other Hired users track, ranked by how well they match your applications and interests, how quickly
           the company answers and how new they are.
         </p>
-        <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-text-secondary">
-          <Target className="size-4" aria-hidden="true" />
-          {user.jobInterests.length > 0 ? (
-            <>
-              Your interests: {user.jobInterests.join(", ")}
-              <Link to="/account" className="font-medium text-foreground underline underline-offset-4">
-                Edit
-              </Link>
-            </>
-          ) : (
-            <Link to="/welcome" className="font-medium text-foreground underline underline-offset-4">
-              Tell us what jobs you are looking for to personalize this feed
-            </Link>
-          )}
-        </p>
       </div>
 
-      <div className="relative w-full max-w-md">
-        <Search
-          className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-text-subtle"
-          aria-hidden="true"
-        />
-        <Input
-          type="search"
-          aria-label="Search jobs by company or position"
-          placeholder="Search jobs, e.g. java intern"
-          value={input}
-          maxLength={100}
-          onChange={(event) => setInput(event.target.value)}
-          className="h-10 rounded-lg pr-10 pl-9 [&::-webkit-search-cancel-button]:hidden"
-        />
-        {input && (
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label="Clear search"
-            onClick={() => setInput("")}
-            className="absolute top-1/2 right-0.5 size-9 -translate-y-1/2 rounded-lg text-text-subtle"
-          >
-            <X className="size-4" aria-hidden="true" />
-          </Button>
+      <PageColumns
+        asideLabel="Search and interests"
+        aside={
+          <>
+            <Card className="gap-3 py-4 shadow-sm">
+              <CardContent className="flex flex-col gap-2 px-5">
+                <Label htmlFor="discoverSearch" className="font-display text-lg font-semibold">
+                  Search
+                </Label>
+                <div className="relative">
+                  <Search
+                    className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-text-subtle"
+                    aria-hidden="true"
+                  />
+                  <Input
+                    id="discoverSearch"
+                    type="search"
+                    placeholder="Search jobs, e.g. java intern"
+                    value={input}
+                    maxLength={100}
+                    onChange={(event) => setInput(event.target.value)}
+                    className="h-10 rounded-lg pr-10 pl-9 [&::-webkit-search-cancel-button]:hidden"
+                  />
+                  {input && (
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      aria-label="Clear search"
+                      onClick={() => setInput("")}
+                      className="absolute top-1/2 right-0.5 size-9 -translate-y-1/2 rounded-lg text-text-subtle"
+                    >
+                      <X className="size-4" aria-hidden="true" />
+                    </Button>
+                  )}
+                </div>
+                <p className="text-sm text-text-secondary">Company or position. Full matches come first.</p>
+              </CardContent>
+            </Card>
+
+            <Card className="gap-3 py-4 shadow-sm">
+              <CardContent className="flex flex-col gap-3 px-5">
+                <h2 className="flex items-center gap-2 font-display text-lg font-semibold">
+                  <Target className="size-5 text-text-subtle" aria-hidden="true" />
+                  Your interests
+                </h2>
+                <p className="text-sm text-text-secondary">
+                  The jobs you are looking for. The feed ranks matching titles higher; changes apply at once.
+                </p>
+                {interestsError && (
+                  <Alert variant="destructive" className="border-error-border bg-error-bg">
+                    <CircleAlert aria-hidden="true" />
+                    <AlertDescription>{interestsError}</AlertDescription>
+                  </Alert>
+                )}
+                <JobInterestsPicker id="discoverInterest" value={user.jobInterests} onChange={changeInterests} />
+              </CardContent>
+            </Card>
+
+            {!user.shareApplications && (
+              <Alert className="border-coral-tint-border bg-coral-tint">
+                <Users className="text-coral-text" aria-hidden="true" />
+                <AlertDescription className="flex flex-col gap-2 text-foreground">
+                  This feed works because people share. Share your applications anonymously to help others too.
+                  <Link to="/account#sharing" className="font-medium underline underline-offset-4">
+                    Turn on in Account settings
+                  </Link>
+                </AlertDescription>
+              </Alert>
+            )}
+          </>
+        }
+      >
+        {loading && (
+          <div className="flex justify-center py-16" role="status">
+            <LoaderCircle className="size-6 animate-spin text-text-subtle" aria-hidden="true" />
+            <span className="sr-only">Loading</span>
+          </div>
         )}
-      </div>
 
-      {!user.shareApplications && (
-        <Alert className="border-coral-tint-border bg-coral-tint">
-          <Users className="text-coral-text" aria-hidden="true" />
-          <AlertDescription className="flex flex-wrap items-center gap-x-3 gap-y-2 text-foreground">
-            This feed works because people share. Share your applications anonymously to help others too.
-            <Link to="/account" className="font-medium underline underline-offset-4">
-              Turn on in Account settings
-            </Link>
-          </AlertDescription>
-        </Alert>
-      )}
+        {!loading && loadError && (
+          <Alert variant="destructive" className="border-error-border bg-error-bg">
+            <CircleAlert aria-hidden="true" />
+            <AlertDescription className="flex flex-wrap items-center gap-3">
+              {loadError}
+              <Button variant="outline" onClick={retry} className="h-10 rounded-lg">
+                Try again
+              </Button>
+            </AlertDescription>
+          </Alert>
+        )}
 
-      {loading && (
-        <div className="flex justify-center py-16" role="status">
-          <LoaderCircle className="size-6 animate-spin text-text-subtle" aria-hidden="true" />
-          <span className="sr-only">Loading</span>
-        </div>
-      )}
+        {!loading && !loadError && jobs.length === 0 && query && (
+          <Card className="py-12">
+            <CardContent className="flex flex-col items-center gap-3 text-center">
+              <Search className="size-6 text-text-subtle" aria-hidden="true" />
+              <h2 className="font-display text-lg font-semibold">No jobs match "{query}"</h2>
+              <p className="max-w-sm text-sm text-text-secondary">
+                Try fewer or shorter words. Discover leaves out companies you already track.
+              </p>
+            </CardContent>
+          </Card>
+        )}
 
-      {!loading && loadError && (
-        <Alert variant="destructive" className="border-error-border bg-error-bg">
-          <CircleAlert aria-hidden="true" />
-          <AlertDescription className="flex flex-wrap items-center gap-3">
-            {loadError}
-            <Button variant="outline" onClick={retry} className="h-10 rounded-lg">
-              Try again
-            </Button>
-          </AlertDescription>
-        </Alert>
-      )}
+        {!loading && !loadError && jobs.length === 0 && !query && (
+          <Card className="py-12">
+            <CardContent className="flex flex-col items-center gap-3 text-center">
+              <Compass className="size-6 text-text-subtle" aria-hidden="true" />
+              <h2 className="font-display text-lg font-semibold">Nothing to discover yet</h2>
+              <p className="max-w-sm text-sm text-text-secondary">
+                A job shows up here once at least two people who share their applications track it.
+              </p>
+            </CardContent>
+          </Card>
+        )}
 
-      {!loading && !loadError && jobs.length === 0 && query && (
-        <Card className="py-12">
-          <CardContent className="flex flex-col items-center gap-3 text-center">
-            <Search className="size-6 text-text-subtle" aria-hidden="true" />
-            <h2 className="font-display text-lg font-semibold">No jobs match "{query}"</h2>
-            <p className="max-w-sm text-sm text-text-secondary">
-              Try fewer or shorter words. Discover leaves out companies you already track.
-            </p>
-          </CardContent>
-        </Card>
-      )}
-
-      {!loading && !loadError && jobs.length === 0 && !query && (
-        <Card className="py-12">
-          <CardContent className="flex flex-col items-center gap-3 text-center">
-            <Compass className="size-6 text-text-subtle" aria-hidden="true" />
-            <h2 className="font-display text-lg font-semibold">Nothing to discover yet</h2>
-            <p className="max-w-sm text-sm text-text-secondary">
-              A job shows up here once at least two people who share their applications track it.
-            </p>
-          </CardContent>
-        </Card>
-      )}
-
-      {!loading && !loadError && jobs.length > 0 && (
-        <ul className="flex flex-col gap-3">
-          {jobs.map((job) => (
-            <li key={`${job.company}|${job.position}`}>
-              <DiscoverCard job={job} />
-            </li>
-          ))}
-        </ul>
-      )}
+        {!loading && !loadError && jobs.length > 0 && (
+          <ul className="flex flex-col gap-3">
+            {jobs.map((job) => (
+              <li key={`${job.company}|${job.position}`}>
+                <DiscoverCard job={job} />
+              </li>
+            ))}
+          </ul>
+        )}
+      </PageColumns>
     </div>
   );
 }

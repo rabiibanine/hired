@@ -9,7 +9,7 @@ export default function MainLayout() {
     <div className="min-h-svh bg-background">
       <Navbar />
       {/* Extra bottom padding so the floating navigation never covers the end of the page. */}
-      <main className="mx-auto max-w-5xl px-4 pt-8 pb-32">
+      <main className="mx-auto max-w-7xl px-4 pt-8 pb-32">
         <Outlet />
       </main>
       <BottomNav />

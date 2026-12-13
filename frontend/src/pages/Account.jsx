@@ -1,8 +1,9 @@
-import { CalendarSync, Check, CircleAlert, Compass, Copy, KeyRound, Target, Trash2 } from "lucide-react";
+import { CalendarSync, Check, CircleAlert, Compass, Copy, KeyRound, Mail, Target, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import JobInterestsPicker from "@/components/JobInterestsPicker";
 import MailboxCard from "@/components/MailboxCard";
+import PageColumns from "@/components/PageColumns";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
   AlertDialog,
@@ -20,6 +21,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { useAuth } from "@/hooks/useAuth";
+import { cn } from "@/lib/utils";
 import { changePassword } from "@/services/authService";
 import { createCalendarLink, removeCalendarLink } from "@/services/calendarService";
 
@@ -35,20 +37,67 @@ export default function Account() {
     }
   }, [location.hash]);
   return (
-    <div className="mx-auto flex max-w-2xl flex-col gap-4">
+    <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
       <div>
         <h1 className="font-display text-3xl font-bold">Account settings</h1>
         <p className="mt-1 text-text-secondary">
           Signed in as {user.fullName} ({user.email}).
         </p>
       </div>
-      <ChangePasswordCard />
-      <JobInterestsCard />
-      <CalendarCard />
-      <MailboxCard />
-      <SharingCard />
-      <DeleteAccountCard />
+      <PageColumns
+        side="left"
+        asideLabel="Settings sections"
+        aside={<SectionLinks current={location.hash.slice(1)} />}
+      >
+        <div className="flex max-w-2xl flex-col gap-4">
+          <ChangePasswordCard />
+          <JobInterestsCard />
+          <CalendarCard />
+          <MailboxCard />
+          <SharingCard />
+          <DeleteAccountCard />
+        </div>
+      </PageColumns>
     </div>
+  );
+}
+
+// Each link jumps to its card (the hash scrolls the page, see the effect above).
+const SECTIONS = [
+  { id: "password", label: "Password", icon: KeyRound },
+  { id: "interests", label: "Job interests", icon: Target },
+  { id: "calendar", label: "Calendar", icon: CalendarSync },
+  { id: "mailbox", label: "Email sync", icon: Mail },
+  { id: "sharing", label: "Discover sharing", icon: Compass },
+  { id: "delete", label: "Delete account", icon: Trash2 },
+];
+
+/** Phones: a row of chips above the cards. Wide screens: a list beside them that stays in view while scrolling. */
+function SectionLinks({ current }) {
+  return (
+    <nav>
+      <ul className="flex flex-wrap gap-2 xl:flex-col xl:gap-1">
+        {SECTIONS.map((section) => {
+          const Icon = section.icon;
+          const active = section.id === current;
+          return (
+            <li key={section.id}>
+              <Link
+                to={`#${section.id}`}
+                aria-current={active ? "location" : undefined}
+                className={cn(
+                  "flex h-9 items-center gap-2 rounded-lg border border-border px-3 text-sm text-text-secondary hover:bg-surface-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring xl:border-transparent",
+                  active && "border-charcoal bg-charcoal text-nav-text hover:bg-charcoal-hover hover:text-nav-text",
+                )}
+              >
+                <Icon className="size-4" aria-hidden="true" />
+                {section.label}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
   );
 }
 
@@ -84,7 +133,7 @@ function ChangePasswordCard() {
   }
 
   return (
-    <Card className="shadow-sm">
+    <Card id="password" className="scroll-mt-24 shadow-sm">
       <CardHeader>
         <CardTitle className="flex items-center gap-2 font-display text-lg font-semibold">
           <KeyRound className="size-5 text-text-subtle" aria-hidden="true" />
@@ -169,7 +218,7 @@ function JobInterestsCard() {
   }
 
   return (
-    <Card className="shadow-sm">
+    <Card id="interests" className="scroll-mt-24 shadow-sm">
       <CardHeader>
         <CardTitle className="flex items-center gap-2 font-display text-lg font-semibold">
           <Target className="size-5 text-text-subtle" aria-hidden="true" />
@@ -245,7 +294,7 @@ function CalendarCard() {
   }
 
   return (
-    <Card id="calendar" className="shadow-sm">
+    <Card id="calendar" className="scroll-mt-24 shadow-sm">
       <CardHeader>
         <CardTitle className="flex items-center gap-2 font-display text-lg font-semibold">
           <CalendarSync className="size-5 text-text-subtle" aria-hidden="true" />
@@ -340,7 +389,7 @@ function SharingCard() {
   }
 
   return (
-    <Card id="sharing" className="shadow-sm">
+    <Card id="sharing" className="scroll-mt-24 shadow-sm">
       <CardHeader>
         <CardTitle className="flex items-center gap-2 font-display text-lg font-semibold">
           <Compass className="size-5 text-text-subtle" aria-hidden="true" />
@@ -397,7 +446,7 @@ function DeleteAccountCard() {
   }
 
   return (
-    <Card className="border-error-border shadow-sm">
+    <Card id="delete" className="scroll-mt-24 border-error-border shadow-sm">
       <CardHeader>
         <CardTitle className="flex items-center gap-2 font-display text-lg font-semibold">
           <Trash2 className="size-5 text-error" aria-hidden="true" />
