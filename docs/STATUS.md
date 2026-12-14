@@ -18,6 +18,7 @@ Dropped: interview prep, .eml drop, adding several applications at once.
 
 ## Done
 
+- [x] Side columns no longer squash their cards on short windows (`*:shrink-0` in `PageColumns`); the column scrolls instead.
 - [x] Layout and preferences: view choices saved on the account (`applications_view` board/list, board by default; `upcoming_view` list/calendar; `PUT /api/auth/preferences`; migration `006_view_preferences.sql`). `PageColumns` layout: applications (updates on the side), Discover (search and job interests on the side, saved at once), Account (section links on the left). Upcoming: month calendar view (`UpcomingCalendar`). Side columns are sticky on wide screens. Insights: headline for the last 30 days, week-over-week change, funnel (applied, answered, interview, offer), fastest companies, still waiting; all computed in the browser from applications and status history. Frame `max-w-7xl`.
 - [x] Demo polish: Discover link only when 2+ users saved it; past interviews ask for an update (Needs attention + check-in on the application page); sample data rewritten (20 demo applications covering every case, dates relative to today); pages load on demand; `docs/DEMO.md` demo script.
 - [x] Moroccan sample data: 6 test accounts (main `rabii@hired.test` with 20 applications and a profile picture; Akram, Taha, Ayman, Salma share on Discover; Youssef does not), real employers with made-up applications and `.example` links. Optional `users.avatar_url` (migration `007_avatar_url.sql`), shown in the top bar; set only by sample data.
