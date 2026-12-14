@@ -23,7 +23,9 @@ export default function PageColumns({ aside, asideLabel, side = "right", asideCl
           aria-label={asideLabel}
           className={cn(
             // top-24: below the sticky top bar. p-1 -m-1: room for focus rings and shadows inside the scroll area.
-            "flex min-w-0 flex-col gap-4 xl:sticky xl:top-24 xl:-m-1 xl:max-h-[calc(100svh-7rem)] xl:overflow-y-auto xl:overscroll-contain xl:p-1",
+            // *:shrink-0: in a column with a max height, the cards would otherwise shrink and cut off their own content
+            // instead of letting the side column scroll.
+            "flex min-w-0 flex-col gap-4 *:shrink-0 xl:sticky xl:top-24 xl:-m-1 xl:max-h-[calc(100svh-7rem)] xl:overflow-y-auto xl:overscroll-contain xl:p-1",
             !left && "xl:order-2",
             asideClassName,
           )}
