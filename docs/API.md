@@ -40,7 +40,7 @@ The contract between `frontend/` and `backend/`. Change it here first, then in t
 }
 ```
 
-The password hash is never included in any response. `shareApplications` is the Discover opt-in (default `false`). `jobInterests` are the kinds of jobs the user looks for (empty list when none), used by Discover. `calendarFeedActive` says whether a calendar subscription link exists (the link itself is never returned again). `applicationsView` is how the applications page shows the applications: `BOARD` (default) or `LIST`. `upcomingView` is how the Upcoming page shows interviews and follow-ups: `LIST` (default) or `CALENDAR`. `avatarUrl` is the path of a profile picture served by the frontend; it is left out when the user has none (only the sample data sets one, there is no upload).
+The password hash is never included in any response. `shareApplications` is the Discover opt-in (default `false`). `jobInterests` are the kinds of jobs the user looks for (empty list when none), used by Discover. `calendarFeedActive` says whether a calendar subscription link exists (the link itself is never returned again). `applicationsView` is how the applications page shows the applications: `BOARD` (default) or `LIST`. `upcomingView` is how the Upcoming page shows interviews and follow-ups: `LIST` (default) or `CALENDAR`. `avatarUrl` is the path of a profile picture served by the frontend; `null` when the user has none (only the sample data sets one, there is no upload).
 
 ### JobApplication
 
