@@ -36,26 +36,49 @@ public class DiscoverDAO {
      * "Acme" and "acme " are the same company.
      */
     public List<SharedJob> findSharedJobs(long userId, LocalDate since, int minUsers) throws SQLException {
+        // The link: links come from users, so one user alone must not choose what everyone opens. Only a link that
+        // at least minUsers different sharing users saved for this job counts; the most common one wins, and on a
+        // tie the one saved first (created_at is set by the server, so it cannot be backdated). None: no link.
         String sql = """
-            SELECT MIN(TRIM(a.company)) AS company, MIN(TRIM(a.position)) AS position, MAX(a.job_url) AS job_url,
-                   COUNT(DISTINCT a.user_id) AS trackers,
-                   MAX(COALESCE(a.applied_date, DATE(a.created_at))) AS last_added
-            FROM job_applications a
-            JOIN users u ON u.id = a.user_id
-            WHERE u.share_applications = TRUE
-              AND a.user_id <> ?
-              AND COALESCE(a.applied_date, DATE(a.created_at)) >= ?
-              AND TRIM(a.company) NOT IN (SELECT TRIM(company) FROM job_applications WHERE user_id = ?)
-            GROUP BY TRIM(a.company), TRIM(a.position)
-            HAVING COUNT(DISTINCT a.user_id) >= ?
+            SELECT g.company, g.position, g.trackers, g.last_added,
+                   (SELECT l.job_url
+                    FROM job_applications l
+                    JOIN users lu ON lu.id = l.user_id
+                    WHERE lu.share_applications = TRUE
+                      AND l.user_id <> ?
+                      AND l.job_url IS NOT NULL
+                      AND COALESCE(l.applied_date, DATE(l.created_at)) >= ?
+                      AND TRIM(l.company) = g.company_key
+                      AND TRIM(l.position) = g.position_key
+                    GROUP BY l.job_url
+                    HAVING COUNT(DISTINCT l.user_id) >= ?
+                    ORDER BY COUNT(DISTINCT l.user_id) DESC, MIN(l.created_at)
+                    LIMIT 1) AS job_url
+            FROM (
+                SELECT TRIM(a.company) AS company_key, TRIM(a.position) AS position_key,
+                       MIN(TRIM(a.company)) AS company, MIN(TRIM(a.position)) AS position,
+                       COUNT(DISTINCT a.user_id) AS trackers,
+                       MAX(COALESCE(a.applied_date, DATE(a.created_at))) AS last_added
+                FROM job_applications a
+                JOIN users u ON u.id = a.user_id
+                WHERE u.share_applications = TRUE
+                  AND a.user_id <> ?
+                  AND COALESCE(a.applied_date, DATE(a.created_at)) >= ?
+                  AND TRIM(a.company) NOT IN (SELECT TRIM(company) FROM job_applications WHERE user_id = ?)
+                GROUP BY TRIM(a.company), TRIM(a.position)
+                HAVING COUNT(DISTINCT a.user_id) >= ?
+            ) g
             """;
         List<SharedJob> jobs = new ArrayList<>();
         try (Connection conn = dataSource.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setLong(1, userId);
             ps.setObject(2, since);
-            ps.setLong(3, userId);
-            ps.setInt(4, minUsers);
+            ps.setInt(3, minUsers);
+            ps.setLong(4, userId);
+            ps.setObject(5, since);
+            ps.setLong(6, userId);
+            ps.setInt(7, minUsers);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     jobs.add(new SharedJob(rs.getString("company"), rs.getString("position"),

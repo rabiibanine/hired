@@ -70,22 +70,29 @@ Run these from the repository root unless a step says otherwise.
    npm run dev
    ```
 
-4. **Open <http://localhost:5173>** and log in with the sample account, or register a new one:
+4. **Open <http://localhost:5173>** and log in with a sample account, or register a new one. Every sample account uses the password `demo1234` (local test accounts, not real credentials):
 
-   | Email             | Password   |
-   | ----------------- | ---------- |
-   | `demo@hired.test` | `demo1234` |
+   | Email                | Name                  | What it shows                                                              |
+   | -------------------- | --------------------- | -------------------------------------------------------------------------- |
+   | `rabii@hired.test`   | Rabii Banine          | **Main demo account**: 20 applications, profile picture, test mailbox      |
+   | `akram@hired.test`   | Akram Asklou          | Software engineering, shares on Discover                                   |
+   | `taha@hired.test`    | Mohammed Taha Slimani | Cybersecurity researcher, shares on Discover                               |
+   | `ayman@hired.test`   | Ayman Machkour        | Cybersecurity tester, shares on Discover                                   |
+   | `salma@hired.test`   | Salma Idrissi         | Data, shares on Discover                                                   |
+   | `youssef@hired.test` | Youssef Alaoui        | Frontend, does not share (his applications never appear on Discover)        |
 
-   The sample data also has five other users (`alex@`, `sam@`, `jordan@`, `taylor@` and `casey@hired.test`, same password) whose shared applications fill the demo account's Discover page.
+   The main account's 20 applications cover every case (interviews that passed without an update, interviews this week, due and overdue follow-ups, offers, rejections, archived ones), with dates relative to the day the database is created. The companies are real employers in Morocco and abroad; the applications, links and notes are made up. The other accounts' shared applications fill everyone's Discover feed.
+
+   Presenting? Follow [docs/DEMO.md](docs/DEMO.md), a 5-minute click-through script with likely questions.
 
 The Vite dev server forwards every `/api` request to WildFly, so the frontend and backend behave like one site.
 
 ### Try email sync
 
-The test mail server in Docker stands in for a real mailbox: it has a mailbox `demo@hired.test` (password `demo1234`, the sample account's) and keeps mail in memory (empty again after a restart).
+The test mail server in Docker stands in for a real mailbox: it has a mailbox `rabii@hired.test` (password `demo1234`, the main sample account's) and keeps mail in memory (empty again after a restart).
 
-1. Log in as `demo@hired.test`, open **Account settings**, **Email sync**, choose **Hired test mail server (demo)**, and connect with `demo@hired.test` / `demo1234`. Only emails that arrive from now on are read.
-2. Send an email to `demo@hired.test`, as a recruiter would. In Thunderbird: add a mail account, choose **Configure manually**, email `demo@hired.test`, password `demo1234`, incoming IMAP `localhost` port `3143`, outgoing SMTP `localhost` port `3025`, both with no connection security, outgoing with no authentication (this account also shows the mailbox, so you can see Hired leaves the email unread). Write something like "We would like to invite you to an interview on December 18 at 11:00 for the Java Developer Intern role at Globex". Without Thunderbird: `python3 -c "import smtplib; smtplib.SMTP('localhost', 3025).sendmail('hr@globex.test', 'demo@hired.test', 'Subject: Interview\n\nGlobex invites you to an interview on December 18 at 11:00.')"`.
+1. Log in as `rabii@hired.test`, open **Account settings**, **Email sync**, choose **Hired test mail server (demo)**, and connect with `rabii@hired.test` / `demo1234`. Only emails that arrive from now on are read.
+2. Send an email to `rabii@hired.test`, as a recruiter would. In Thunderbird: add a mail account, choose **Configure manually**, email `rabii@hired.test`, password `demo1234`, incoming IMAP `localhost` port `3143`, outgoing SMTP `localhost` port `3025`, both with no connection security, outgoing with no authentication (this account also shows the mailbox, so you can see Hired leaves the email unread). Write something like "We would like to invite you to an interview on December 18 at 11:00 for the Software Engineer Intern role at Jumia". Without Thunderbird: `python3 -c "import smtplib; smtplib.SMTP('localhost', 3025).sendmail('hr@jumia.test', 'rabii@hired.test', 'Subject: Interview\n\nJumia invites you to an interview on December 18 at 11:00.')"`.
 3. On the dashboard, click **Check now** in "From your emails" (Hired also checks on its own about once an hour, `MAIL_POLL_SECONDS`). The suggestion appears with Apply and Dismiss. An email that names none of your companies is skipped.
 
 A real Gmail account works too (Google Account, Security, 2-Step Verification, App passwords; then choose Gmail and paste the app password), as long as Google allows app passwords for your account.
@@ -127,7 +134,7 @@ frontend/         React app (Vite)
 database/         hired.sql (schema) and sample_data.sql (demo user and applications)
   migrations/     scripts that update a database created before a schema change
 branding/         logo files and BRAND.md (colors, fonts, logo rules)
-docs/             API.md (API contract), DECISIONS.md, STATUS.md
+docs/             API.md (API contract), DECISIONS.md, STATUS.md, DEMO.md (demo script)
 compose.yaml      MySQL and WildFly services
 ```
 

@@ -1,18 +1,22 @@
+import { lazy } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { AuthProvider } from "@/context/AuthContext";
 import AuthLayout from "@/layouts/AuthLayout";
 import MainLayout from "@/layouts/MainLayout";
-import Account from "@/pages/Account";
-import ApplicationDetail from "@/pages/ApplicationDetail";
-import ApplicationForm from "@/pages/ApplicationForm";
-import Dashboard from "@/pages/Dashboard";
-import Discover from "@/pages/Discover";
-import Insights from "@/pages/Insights";
-import Login from "@/pages/Login";
-import Register from "@/pages/Register";
-import Upcoming from "@/pages/Upcoming";
-import Welcome from "@/pages/Welcome";
+
+// Each page is downloaded the first time it is opened, not all at once with the app: the first load stays small.
+// The layouts show <PageLoading /> meanwhile (Suspense around their <Outlet />).
+const Account = lazy(() => import("@/pages/Account"));
+const ApplicationDetail = lazy(() => import("@/pages/ApplicationDetail"));
+const ApplicationForm = lazy(() => import("@/pages/ApplicationForm"));
+const Dashboard = lazy(() => import("@/pages/Dashboard"));
+const Discover = lazy(() => import("@/pages/Discover"));
+const Insights = lazy(() => import("@/pages/Insights"));
+const Login = lazy(() => import("@/pages/Login"));
+const Register = lazy(() => import("@/pages/Register"));
+const Upcoming = lazy(() => import("@/pages/Upcoming"));
+const Welcome = lazy(() => import("@/pages/Welcome"));
 
 export default function App() {
   return (

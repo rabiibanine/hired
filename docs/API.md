@@ -30,6 +30,7 @@ The contract between `frontend/` and `backend/`. Change it here first, then in t
   "id": 1,
   "email": "sara@example.com",
   "fullName": "Sara Alami",
+  "avatarUrl": "/sara.jpg",
   "shareApplications": false,
   "jobInterests": ["Backend", "Java", "Internship"],
   "applicationsView": "BOARD",
@@ -39,7 +40,7 @@ The contract between `frontend/` and `backend/`. Change it here first, then in t
 }
 ```
 
-The password hash is never included in any response. `shareApplications` is the Discover opt-in (default `false`). `jobInterests` are the kinds of jobs the user looks for (empty list when none), used by Discover. `calendarFeedActive` says whether a calendar subscription link exists (the link itself is never returned again). `applicationsView` is how the applications page shows the applications: `BOARD` (default) or `LIST`. `upcomingView` is how the Upcoming page shows interviews and follow-ups: `LIST` (default) or `CALENDAR`.
+The password hash is never included in any response. `shareApplications` is the Discover opt-in (default `false`). `jobInterests` are the kinds of jobs the user looks for (empty list when none), used by Discover. `calendarFeedActive` says whether a calendar subscription link exists (the link itself is never returned again). `applicationsView` is how the applications page shows the applications: `BOARD` (default) or `LIST`. `upcomingView` is how the Upcoming page shows interviews and follow-ups: `LIST` (default) or `CALENDAR`. `avatarUrl` is the path of a profile picture served by the frontend; `null` when the user has none (only the sample data sets one, there is no upload).
 
 ### JobApplication
 
@@ -434,7 +435,7 @@ Search (`q`, optional, at most 100 characters): only jobs where at least one sea
 ]
 ```
 
-`jobUrl` may be `null`. An empty array when nothing qualifies.
+`jobUrl` is a link at least 2 of the sharing users saved for this job (the most common one); `null` when no link has 2 users, so one user alone cannot choose the link everyone opens. An empty array when nothing qualifies.
 
 ## Not in the MVP
 
@@ -454,4 +455,6 @@ Search (`q`, optional, at most 100 characters): only jobs where at least one sea
 - 2026-12-13: calendar subscription: `POST`/`DELETE /api/calendar/link`, `GET /api/calendar/{secret}.ics`, `calendarFeedActive` on User.
 - 2026-12-13: email sync: `GET/PUT/DELETE /api/mailbox`, `GET /api/inbox`, `POST /api/inbox/check`, `POST /api/inbox/{id}/apply`, `POST /api/inbox/{id}/dismiss`.
 - 2026-12-13: `PUT /api/auth/preferences`, `applicationsView` and `upcomingView` on User (saved on the account).
+- 2026-12-13: Discover `jobUrl` only when 2+ sharing users saved the same link.
+- 2026-12-13: optional `avatarUrl` on User (`users.avatar_url`, migration `007_avatar_url.sql`).
 - 2026-12-13: archiving: `archivedAt` on JobApplication, `POST` and `DELETE /api/applications/{id}/archive`.

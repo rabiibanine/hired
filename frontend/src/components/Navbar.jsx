@@ -38,13 +38,17 @@ export default function Navbar() {
             render={<Button variant="ghost" className="h-10 gap-2 rounded-lg px-2 sm:px-3" />}
             aria-label={`Account menu for ${user.fullName}`}
           >
-            {/* First letter of the name as a small avatar. */}
-            <span
-              className="flex size-7 items-center justify-center rounded-full bg-charcoal font-accent text-sm font-semibold text-nav-text"
-              aria-hidden="true"
-            >
-              {user.fullName.charAt(0).toUpperCase()}
-            </span>
+            {/* The profile picture, or the first letter of the name as a small avatar. Decorative: the name is next to it. */}
+            {user.avatarUrl ? (
+              <img src={user.avatarUrl} alt="" className="size-7 rounded-full object-cover" />
+            ) : (
+              <span
+                className="flex size-7 items-center justify-center rounded-full bg-charcoal font-accent text-sm font-semibold text-nav-text"
+                aria-hidden="true"
+              >
+                {user.fullName.charAt(0).toUpperCase()}
+              </span>
+            )}
             <span className="hidden text-sm sm:inline">{user.fullName}</span>
             <ChevronDown className="size-4 text-text-subtle" aria-hidden="true" />
           </DropdownMenuTrigger>

@@ -1,7 +1,8 @@
-import { BellRing, CalendarClock, ChevronRight, Hourglass } from "lucide-react";
+import { BellRing, CalendarCheck, CalendarClock, ChevronRight, Hourglass } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Card, CardContent } from "@/components/ui/card";
 import { daysFromToday, formatDateTime, relativeDays, utcToLocalDate } from "@/lib/dates";
+import { interviewAwaitsUpdate } from "@/lib/timeline";
 
 const UPCOMING_INTERVIEW_DAYS = 7;
 const NO_REPLY_DAYS = 14;
@@ -17,12 +18,24 @@ function noReplySince(app) {
   return app.appliedDate ?? statusOn;
 }
 
-// The three kinds of "what should I do now?" items. Rejected applications never need attention.
+// The four kinds of "what should I do now?" items. Rejected applications never need attention.
 function findItems(applications) {
   const active = applications.filter((app) => app.status !== "REJECTED");
 
+  // First, because the status is probably out of date: the interview happened and Hired does not know how it went.
+  const pastInterviews = active
+    .filter((app) => interviewAwaitsUpdate(app))
+    .map((app) => ({ app, days: daysFromToday(app.interviewAt) }))
+    .sort((a, b) => a.days - b.days)
+    .map(({ app, days }) => ({
+      app,
+      icon: CalendarCheck,
+      text: "How did the interview go?",
+      detail: `Interview was ${relativeDays(days)}`,
+    }));
+
   const interviews = active
-    .filter((app) => app.interviewAt)
+    .filter((app) => app.interviewAt && !interviewAwaitsUpdate(app))
     .map((app) => ({ app, days: daysFromToday(app.interviewAt) }))
     .filter((item) => item.days >= 0 && item.days <= UPCOMING_INTERVIEW_DAYS)
     .sort((a, b) => a.app.interviewAt.localeCompare(b.app.interviewAt))
@@ -56,10 +69,10 @@ function findItems(applications) {
       text: `No reply since ${relativeDays(days)}`,
     }));
 
-  return [...interviews, ...followUps, ...noReply];
+  return [...pastInterviews, ...interviews, ...followUps, ...noReply];
 }
 
-/** Upcoming interviews, due follow-ups and applications without a reply. Hidden when there are none. */
+/** Interviews waiting for an update, upcoming interviews, due follow-ups and applications without a reply. Hidden when there are none. */
 export default function NeedsAttention({ applications }) {
   const items = findItems(applications);
   if (items.length === 0) {
